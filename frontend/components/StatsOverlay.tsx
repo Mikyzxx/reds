@@ -2,37 +2,86 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Activity, X } from "lucide-react";
-import type { ShareStatsSnapshot } from "@/hooks/useVoiceCall";
+import type { PeerStatsSnapshot, ShareStatsSnapshot } from "@/hooks/useVoiceCall";
 
 function fmtBitrate(kbps: number): string {
   return kbps >= 1000 ? `${(kbps / 1000).toFixed(2)} Mbps` : `${kbps} kbps`;
 }
 
-/** Panel "estadísticas para nerds" sobre la pantalla compartida. */
+/** forma interna común a los snapshots del share (solo video) y de peer */
+interface NormalStats {
+  timestamp: number;
+  direction: "inbound" | "outbound";
+  audioBytes: number;
+  videoBytes: number;
+  audioCodec: string | null;
+  videoCodec: string | null;
+  frameWidth: number | null;
+  frameHeight: number | null;
+  fps: number | null;
+  packetsLost: number | null;
+  jitterMs: number | null;
+  rttMs: number | null;
+}
+
+function normalize(s: ShareStatsSnapshot | PeerStatsSnapshot): NormalStats {
+  if ("bytes" in s) {
+    // ShareStatsSnapshot: un solo contador de bytes, siempre de video
+    return {
+      ...s,
+      audioBytes: 0,
+      videoBytes: s.bytes,
+      audioCodec: null,
+      videoCodec: s.codec,
+    };
+  }
+  return s;
+}
+
+/** kbps por delta de bytes entre dos muestras; null mientras no hay dos */
+function bitrate(
+  prev: NormalStats | null,
+  cur: NormalStats,
+  pick: (s: NormalStats) => number,
+): number | null {
+  if (!prev || cur.timestamp <= prev.timestamp || pick(cur) < pick(prev))
+    return null;
+  return Math.round(((pick(cur) - pick(prev)) * 8) / (cur.timestamp - prev.timestamp));
+}
+
+/** Panel "estadísticas para nerds" sobre la pantalla compartida o un tile. */
 export default function StatsOverlay({
   sample,
   onClose,
 }: {
-  sample: () => Promise<ShareStatsSnapshot | null>;
+  sample: () => Promise<ShareStatsSnapshot | PeerStatsSnapshot | null>;
   onClose: () => void;
 }) {
-  const [stats, setStats] = useState<ShareStatsSnapshot | null>(null);
-  const [bitrateKbps, setBitrateKbps] = useState<number | null>(null);
-  const prevRef = useRef<ShareStatsSnapshot | null>(null);
+  const [stats, setStats] = useState<NormalStats | null>(null);
+  const [audioKbps, setAudioKbps] = useState<number | null>(null);
+  const [videoKbps, setVideoKbps] = useState<number | null>(null);
+  const prevRef = useRef<NormalStats | null>(null);
+
+  // ref con el último sample: los tiles pasan arrows inline que cambian de
+  // identidad en cada re-render del padre (flags de "hablando"); sin el ref
+  // el intervalo de muestreo se reiniciaría constantemente
+  const sampleRef = useRef(sample);
+  useEffect(() => {
+    sampleRef.current = sample;
+  }, [sample]);
 
   useEffect(() => {
     let alive = true;
     const tick = async () => {
-      const s = await sample();
+      const raw = await sampleRef.current();
       if (!alive) return;
+      const s = raw ? normalize(raw) : null;
       if (s) {
         const prev = prevRef.current;
-        if (prev && s.timestamp > prev.timestamp && s.bytes >= prev.bytes) {
-          const kbps = Math.round(
-            ((s.bytes - prev.bytes) * 8) / (s.timestamp - prev.timestamp),
-          );
-          setBitrateKbps(kbps);
-        }
+        const a = bitrate(prev, s, (x) => x.audioBytes);
+        const v = bitrate(prev, s, (x) => x.videoBytes);
+        if (a != null) setAudioKbps(a);
+        if (v != null) setVideoKbps(v);
         prevRef.current = s;
       }
       setStats(s);
@@ -43,11 +92,26 @@ export default function StatsOverlay({
       alive = false;
       clearInterval(t);
     };
-  }, [sample]);
+  }, []);
 
-  const rows: [string, string][] = stats
-    ? [
-        ["DIRECCIÓN", stats.direction === "inbound" ? "↓ bajada" : "↑ subida"],
+  const hasAudio = stats != null && (stats.audioBytes > 0 || stats.audioCodec != null);
+  const hasVideo = stats != null && (stats.videoBytes > 0 || stats.videoCodec != null);
+
+  const rows: [string, string][] = [];
+  if (stats) {
+    rows.push([
+      "DIRECCIÓN",
+      stats.direction === "inbound" ? "↓ bajada" : "↑ subida",
+    ]);
+    if (hasAudio) {
+      rows.push(
+        ["AUDIO", audioKbps != null ? fmtBitrate(audioKbps) : "midiendo…"],
+        ["CÓDEC AUDIO", stats.audioCodec?.replace("audio/", "") ?? "—"],
+      );
+    }
+    if (hasVideo) {
+      rows.push(
+        ["VIDEO", videoKbps != null ? fmtBitrate(videoKbps) : "midiendo…"],
         [
           "RESOLUCIÓN",
           stats.frameWidth && stats.frameHeight
@@ -56,20 +120,19 @@ export default function StatsOverlay({
               }`
             : "—",
         ],
-        ["CÓDEC", stats.codec?.replace("video/", "") ?? "—"],
-        ["BITRATE", bitrateKbps != null ? fmtBitrate(bitrateKbps) : "midiendo…"],
-        [
-          "PERDIDOS",
-          stats.packetsLost != null ? String(stats.packetsLost) : "—",
-        ],
-        ["JITTER", stats.jitterMs != null ? `${stats.jitterMs} ms` : "—"],
-        ["RTT", stats.rttMs != null ? `${stats.rttMs} ms` : "—"],
-      ]
-    : [];
+        ["CÓDEC VIDEO", stats.videoCodec?.replace("video/", "") ?? "—"],
+      );
+    }
+    rows.push(
+      ["PERDIDOS", stats.packetsLost != null ? String(stats.packetsLost) : "—"],
+      ["JITTER", stats.jitterMs != null ? `${stats.jitterMs} ms` : "—"],
+      ["RTT", stats.rttMs != null ? `${stats.rttMs} ms` : "—"],
+    );
+  }
 
   return (
     <div
-      className="absolute top-2.5 right-2.5 z-10 w-[230px] border border-cyan/40 bg-bg/90 px-3 py-2.5 font-mono text-[10px] leading-relaxed backdrop-blur-sm"
+      className="absolute top-2.5 right-2.5 z-10 w-[230px] max-w-[calc(100%-1.25rem)] border border-cyan/40 bg-bg/90 px-3 py-2.5 font-mono text-[10px] leading-relaxed backdrop-blur-sm"
       onContextMenu={(e) => e.preventDefault()}
     >
       <div className="mb-1.5 flex items-center gap-1.5 border-b border-line2 pb-1.5 tracking-[2px] text-cyan">

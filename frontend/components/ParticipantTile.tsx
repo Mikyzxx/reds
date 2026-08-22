@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { MicOff, Volume1, Volume2, VolumeX } from "lucide-react";
+import { Activity, MicOff, Volume1, Volume2, VolumeX } from "lucide-react";
+import type { PeerStatsSnapshot } from "@/hooks/useVoiceCall";
+import StatsOverlay from "./StatsOverlay";
 import VideoSurface from "./VideoSurface";
 import { assetUrl } from "@/lib/api";
 
@@ -17,6 +19,7 @@ export default function ParticipantTile({
   compact = false,
   volume = null,
   onVolumeChange,
+  sampleStats = null,
 }: {
   initials: string;
   name: string;
@@ -32,8 +35,16 @@ export default function ParticipantTile({
   /** volumen local 0..1 de la voz de este peer; null oculta el control */
   volume?: number | null;
   onVolumeChange?: (v: number) => void;
+  /** muestreo de getStats() de esta conexión (clic derecho → overlay);
+   *  null desactiva el gesto */
+  sampleStats?: (() => Promise<PeerStatsSnapshot | null>) | null;
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [showStats, setShowStats] = useState(false);
+  // en modo compacto (fila de tiles junto al share) el overlay no cabe;
+  // el render del overlay ya depende de esto, así que no hace falta
+  // resetear showStats cuando cambia
+  const statsEnabled = sampleStats != null && !compact;
   // último volumen distinto de cero, para restaurar al des-silenciar
   const lastVolRef = useRef(1);
   if (volume != null && volume > 0) lastVolRef.current = volume;
@@ -42,6 +53,11 @@ export default function ParticipantTile({
 
   return (
     <div
+      onContextMenu={(e) => {
+        if (!statsEnabled) return;
+        e.preventDefault();
+        setShowStats((v) => !v);
+      }}
       className={`group relative flex items-center justify-center overflow-hidden border bg-panel2 ${
         speaking
           ? "border-cyan/60 shadow-[0_0_24px_rgba(0,229,255,.12)]"
@@ -95,6 +111,20 @@ export default function ParticipantTile({
           <span className="animate-nexapulse h-3 w-[3px] bg-cyan [animation-duration:.7s]" />
           <span className="animate-nexapulse h-[9px] w-[3px] bg-cyan [animation-duration:1.3s]" />
         </span>
+      )}
+
+      {/* en táctil no hay clic derecho: botón visible para las estadísticas */}
+      {statsEnabled && (
+        <button
+          onClick={() => setShowStats((v) => !v)}
+          title="Estadísticas de conexión"
+          className="absolute top-2.5 left-3 z-10 cursor-pointer border border-line2 bg-bg/70 p-1.5 text-fg2 backdrop-blur-sm hover:border-cyan hover:text-cyan sm:hidden"
+        >
+          <Activity size={11} strokeWidth={2} />
+        </button>
+      )}
+      {showStats && statsEnabled && sampleStats && (
+        <StatsOverlay sample={sampleStats} onClose={() => setShowStats(false)} />
       )}
 
       {volume != null && onVolumeChange && (

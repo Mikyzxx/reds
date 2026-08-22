@@ -24,6 +24,14 @@ const ICE_SERVERS: RTCConfiguration = {
   iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
 };
 
+/** iOS/Safari (y Chrome) no exponen `navigator.mediaDevices` fuera de un
+ * contexto seguro (HTTPS o localhost): en http://<ip>:3000 desde un teléfono
+ * no hay permisos que pedir, el navegador bloquea mic/cámara de raíz. */
+function insecureMediaError(): string | null {
+  if (typeof navigator !== "undefined" && navigator.mediaDevices) return null;
+  return "El navegador bloquea micrófono y cámara porque la página no usa HTTPS. Abre la app desde un túnel https (p. ej. ngrok http 3000).";
+}
+
 export type CallStatus = "idle" | "connecting" | "connected" | "error";
 
 export interface CallPeer extends PeerInfo {
@@ -51,6 +59,24 @@ interface PeerEntry {
   camTx: RTCRtpTransceiver;
   screenVideoTx: RTCRtpTransceiver;
   screenAudioTx: RTCRtpTransceiver;
+}
+
+/** Muestra puntual de getStats() sobre la conexión con un participante:
+ * voz (mic) siempre, y cámara si está encendida. Los bytes son acumulados;
+ * el bitrate se calcula por delta entre muestras (ver StatsOverlay). */
+export interface PeerStatsSnapshot {
+  timestamp: number;
+  direction: "inbound" | "outbound";
+  audioBytes: number;
+  videoBytes: number;
+  audioCodec: string | null;
+  videoCodec: string | null;
+  frameWidth: number | null;
+  frameHeight: number | null;
+  fps: number | null;
+  packetsLost: number | null;
+  jitterMs: number | null;
+  rttMs: number | null;
 }
 
 /** Muestra puntual de getStats() sobre el video compartido (acumulados). */
@@ -554,7 +580,8 @@ export function useVoiceCall(groupId: number | null) {
       } catch {
         if (cancelled) return;
         setError(
-          "No se pudo acceder al micrófono. Revisa permisos del navegador.",
+          insecureMediaError() ??
+            "No se pudo acceder al micrófono. Revisa permisos del navegador.",
         );
         // seguimos: se puede estar en la sala solo escuchando
       }
@@ -827,7 +854,9 @@ export function useVoiceCall(groupId: number | null) {
       setCamOn(true);
       send({ type: "cam-on" });
     } catch {
-      setError("No se pudo acceder a la cámara. Revisa permisos.");
+      setError(
+        insecureMediaError() ?? "No se pudo acceder a la cámara. Revisa permisos.",
+      );
     }
   }, [camOn, send, camOut]);
 
@@ -898,6 +927,127 @@ export function useVoiceCall(groupId: number | null) {
       /* usuario canceló el diálogo de compartir */
     }
   }, [sharing, stopShare, send, boostScreenSenders, screenOut]);
+
+  const samplePeerStats = useCallback(
+    async (remoteUserId: number | null): Promise<PeerStatsSnapshot | null> => {
+      // remoteUserId != null → lo que RECIBO de ese peer (su tile);
+      // null → lo que ENVÍO yo, agregado sobre todos los peers (tile "Tú")
+      const entries =
+        remoteUserId != null
+          ? [entriesRef.current.get(remoteUserId)].filter(
+              (e): e is PeerEntry => e != null,
+            )
+          : [...entriesRef.current.values()];
+      if (entries.length === 0) return null;
+
+      const snap: PeerStatsSnapshot = {
+        timestamp: performance.now(),
+        direction: remoteUserId != null ? "inbound" : "outbound",
+        audioBytes: 0,
+        videoBytes: 0,
+        audioCodec: null,
+        videoCodec: null,
+        frameWidth: null,
+        frameHeight: null,
+        fps: null,
+        packetsLost: null,
+        jitterMs: null,
+        rttMs: null,
+      };
+
+      let audioDetailDone = false;
+      let videoDetailDone = false;
+      for (const entry of entries) {
+        let report: RTCStatsReport;
+        try {
+          report = await entry.pc.getStats();
+        } catch {
+          continue;
+        }
+        const byId = new Map<string, Record<string, unknown>>();
+        report.forEach((s) => byId.set(s.id, s as Record<string, unknown>));
+
+        // los transceivers son fijos (ver PeerEntry): sus tracks identifican
+        // los informes RTP de mic y cámara sin mezclar los del share
+        const audioTrackId =
+          snap.direction === "inbound"
+            ? entry.micTx.receiver.track?.id
+            : entry.micTx.sender.track?.id;
+        const videoTrackId =
+          snap.direction === "inbound"
+            ? entry.camTx.receiver.track?.id
+            : entry.camTx.sender.track?.id;
+
+        report.forEach((raw) => {
+          const s = raw as Record<string, unknown>;
+          const codecOf = () =>
+            s.codecId
+              ? ((byId.get(s.codecId as string)?.mimeType as string) ?? null)
+              : null;
+
+          if (snap.direction === "inbound" && s.type === "inbound-rtp") {
+            if (s.kind === "audio" && s.trackIdentifier === audioTrackId) {
+              snap.audioBytes += (s.bytesReceived as number) ?? 0;
+              if (!audioDetailDone) {
+                snap.packetsLost = (s.packetsLost as number) ?? null;
+                snap.jitterMs =
+                  s.jitter != null
+                    ? Math.round((s.jitter as number) * 1000)
+                    : null;
+                snap.audioCodec = codecOf();
+                audioDetailDone = true;
+              }
+            }
+            if (s.kind === "video" && s.trackIdentifier === videoTrackId) {
+              snap.videoBytes += (s.bytesReceived as number) ?? 0;
+              if (!videoDetailDone) {
+                snap.frameWidth = (s.frameWidth as number) ?? null;
+                snap.frameHeight = (s.frameHeight as number) ?? null;
+                snap.fps = (s.framesPerSecond as number) ?? null;
+                snap.videoCodec = codecOf();
+                videoDetailDone = true;
+              }
+            }
+          }
+
+          if (snap.direction === "outbound" && s.type === "outbound-rtp") {
+            const src = s.mediaSourceId
+              ? byId.get(s.mediaSourceId as string)
+              : undefined;
+            if (s.kind === "audio" && src?.trackIdentifier === audioTrackId) {
+              snap.audioBytes += (s.bytesSent as number) ?? 0;
+              if (!audioDetailDone) {
+                snap.audioCodec = codecOf();
+                audioDetailDone = true;
+              }
+            }
+            if (s.kind === "video" && src?.trackIdentifier === videoTrackId) {
+              snap.videoBytes += (s.bytesSent as number) ?? 0;
+              if (!videoDetailDone) {
+                snap.frameWidth = (s.frameWidth as number) ?? null;
+                snap.frameHeight = (s.frameHeight as number) ?? null;
+                snap.fps = (s.framesPerSecond as number) ?? null;
+                snap.videoCodec = codecOf();
+                videoDetailDone = true;
+              }
+            }
+          }
+
+          if (
+            s.type === "candidate-pair" &&
+            s.state === "succeeded" &&
+            s.nominated === true &&
+            s.currentRoundTripTime != null &&
+            snap.rttMs == null
+          ) {
+            snap.rttMs = Math.round((s.currentRoundTripTime as number) * 1000);
+          }
+        });
+      }
+      return snap;
+    },
+    [],
+  );
 
   const sampleShareStats = useCallback(
     async (
@@ -1011,6 +1161,7 @@ export function useVoiceCall(groupId: number | null) {
     toggleCam,
     toggleShare,
     sampleShareStats,
+    samplePeerStats,
     shareVolume,
     setShareVolume,
     peerVolumes,

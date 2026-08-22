@@ -51,6 +51,7 @@ export default function CallRoomPage({
     toggleCam,
     toggleShare,
     sampleShareStats,
+    samplePeerStats,
     shareVolume,
     setShareVolume,
     peerVolumes,
@@ -126,6 +127,12 @@ export default function CallRoomPage({
     sampleShareStatsRef.current = sampleShareStats;
   }, [sampleShareStats]);
 
+  // mismo motivo para las estadísticas por participante (clic derecho en tile)
+  const samplePeerStatsRef = useRef(samplePeerStats);
+  useEffect(() => {
+    samplePeerStatsRef.current = samplePeerStats;
+  }, [samplePeerStats]);
+
   // sharingPeerId se deriva de `peers` (viene del contexto de la llamada);
   // el React Compiler no puede probar que ese origen es estable y por eso
   // se niega a preservar esta memoización manual — es un falso positivo
@@ -158,6 +165,7 @@ export default function CallRoomPage({
         avatarUrl={me?.avatar_url ?? null}
         mirror
         compact={shareActive}
+        sampleStats={() => samplePeerStatsRef.current(null)}
       />
       {peers.map((p) => {
         const cameraStream =
@@ -182,6 +190,7 @@ export default function CallRoomPage({
             compact={shareActive}
             volume={peerVolumes[p.userId] ?? 1}
             onVolumeChange={(v) => setPeerVolume(p.userId, v)}
+            sampleStats={() => samplePeerStatsRef.current(p.userId)}
           />
         );
       })}
