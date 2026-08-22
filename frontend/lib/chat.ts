@@ -80,7 +80,15 @@ export async function sendMessage(
   return fromApi(raw);
 }
 
-export const uploadAttachment = (groupId: number, file: File) =>
-  apiUpload<ChatAttachment>(`/api/groups/${groupId}/attachments`, file);
+export const uploadAttachment = (
+  groupId: number,
+  file: File,
+  onProgress?: (pct: number) => void,
+) =>
+  apiUpload<ChatAttachment>(
+    `/api/groups/${groupId}/attachments`,
+    file,
+    onProgress,
+  );
 
-export const MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024;
+export const MAX_CHAT_FILE_BYTES = 1024 * 1024 * 1024; // 1GB

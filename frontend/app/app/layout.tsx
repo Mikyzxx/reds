@@ -6,6 +6,7 @@ import {
   HandCoins,
   Phone,
   Power,
+  Settings,
   SquareKanban,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { num: "03", label: "LLAMADAS", href: "/app/calls", Icon: Phone },
   { num: "04", label: "IDE", href: "/app/ide", Icon: Code2 },
   { num: "05", label: "DONACIONES", href: "/app/donaciones", Icon: HandCoins },
+  { num: "06", label: "AJUSTES", href: "/app/settings", Icon: Settings },
 ];
 
 export default function AppLayout({

@@ -64,4 +64,4 @@ ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 # Adjuntos del chat de sala (cualquier tipo, nombre uuid no adivinable)
 CHAT_DIR = Path(__file__).resolve().parent.parent / "uploads" / "chat"
-MAX_CHAT_FILE_BYTES = 20 * 1024 * 1024
+MAX_CHAT_FILE_BYTES = 1024 * 1024 * 1024  # 1GB

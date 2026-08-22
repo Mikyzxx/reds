@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import ChatPanel from "@/components/ChatPanel";
+import DeviceMenuButton from "@/components/DeviceMenuButton";
 import ParticipantTile from "@/components/ParticipantTile";
 import ShareStage from "@/components/ShareStage";
 import { useCallSession } from "@/contexts/CallContext";
@@ -244,42 +245,56 @@ export default function CallRoomPage({
             messages={chatMessages}
             onSend={sendChatMessage}
             onClose={() => setChatOpenLocal(false)}
-            onUpload={(file) => uploadAttachment(id, file)}
+            onUpload={(file, onProgress) =>
+              uploadAttachment(id, file, onProgress)
+            }
           />
         )}
       </div>
 
       <div className="flex justify-center gap-3 pt-[18px] pb-1">
-        <button
-          onClick={toggleMic}
-          className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
-            micOn
-              ? "border-line2 bg-transparent text-[#b9c6d2]"
-              : "border-red/50 bg-red/10 text-red-hi"
-          }`}
-        >
-          {micOn ? (
-            <Mic size={13} strokeWidth={2} />
-          ) : (
-            <MicOff size={13} strokeWidth={2} />
-          )}
-          MIC
-        </button>
-        <button
-          onClick={toggleCam}
-          className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
-            camOn
-              ? "border-line2 bg-transparent text-[#b9c6d2]"
-              : "border-red/50 bg-red/10 text-red-hi"
-          }`}
-        >
-          {camOn ? (
-            <Video size={13} strokeWidth={2} />
-          ) : (
-            <VideoOff size={13} strokeWidth={2} />
-          )}
-          CÁM
-        </button>
+        <div className="flex items-stretch">
+          <button
+            onClick={toggleMic}
+            className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
+              micOn
+                ? "border-line2 bg-transparent text-[#b9c6d2]"
+                : "border-red/50 bg-red/10 text-red-hi"
+            }`}
+          >
+            {micOn ? (
+              <Mic size={13} strokeWidth={2} />
+            ) : (
+              <MicOff size={13} strokeWidth={2} />
+            )}
+            MIC
+          </button>
+          <DeviceMenuButton
+            kinds={["audioInput", "audioOutput"]}
+            className="-ml-px border-line2 text-fg2"
+          />
+        </div>
+        <div className="flex items-stretch">
+          <button
+            onClick={toggleCam}
+            className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
+              camOn
+                ? "border-line2 bg-transparent text-[#b9c6d2]"
+                : "border-red/50 bg-red/10 text-red-hi"
+            }`}
+          >
+            {camOn ? (
+              <Video size={13} strokeWidth={2} />
+            ) : (
+              <VideoOff size={13} strokeWidth={2} />
+            )}
+            CÁM
+          </button>
+          <DeviceMenuButton
+            kinds={["videoInput"]}
+            className="-ml-px border-line2 text-fg2"
+          />
+        </div>
         <button
           onClick={toggleShare}
           disabled={sharingPeer != null}

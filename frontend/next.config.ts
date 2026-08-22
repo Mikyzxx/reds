@@ -5,6 +5,11 @@ import type { NextConfig } from "next";
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // El proxy buffea el body en memoria; el default (10MB) rompería las
+    // subidas de adjuntos del chat (límite propio: 1GB).
+    proxyClientMaxBodySize: "1gb",
+  },
   allowedDevOrigins: [
     "*.ngrok-free.app",
     "*.ngrok-free.dev",

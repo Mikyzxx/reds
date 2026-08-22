@@ -11,10 +11,10 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useDropzone } from "react-dropzone";
 import { assetUrl } from "@/lib/api";
 import {
   MAX_CHAT_FILE_BYTES,
-  uploadAttachment,
   type ChatAttachment,
   type ChatMessage,
 } from "@/lib/chat";
@@ -222,15 +222,18 @@ export default function ChatPanel({
   messages: ChatMessage[];
   onSend: (body: string, attachment?: ChatAttachment) => Promise<void>;
   onClose: () => void;
-  onUpload: (file: File) => Promise<ChatAttachment>;
+  onUpload: (
+    file: File,
+    onProgress?: (pct: number) => void,
+  ) => Promise<ChatAttachment>;
 }) {
   const [text, setText] = useState("");
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
+  const [uploadPct, setUploadPct] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<ChatAttachment | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const stickToBottomRef = useRef(true);
 
   // auto-scroll al fondo solo si el usuario ya estaba abajo (no robar scroll)
@@ -249,11 +252,21 @@ export default function ChatPanel({
   const pickFile = (file: File | null) => {
     setError(null);
     if (file && file.size > MAX_CHAT_FILE_BYTES) {
-      setError("El archivo supera los 20MB");
+      setError("El archivo supera 1GB");
       return;
     }
     setPendingFile(file);
   };
+
+  // Todo el panel es zona de drop; el diálogo de archivos solo se abre con
+  // el botón del clip (noClick) para no interferir con clicks en mensajes.
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+    onDrop: (accepted) => pickFile(accepted[0] ?? null),
+    noClick: true,
+    noKeyboard: true,
+    multiple: false,
+    disabled: busy,
+  });
 
   const submit = async () => {
     const body = text.trim();
@@ -262,7 +275,10 @@ export default function ChatPanel({
     setError(null);
     try {
       let attachment: ChatAttachment | undefined;
-      if (pendingFile) attachment = await onUpload(pendingFile);
+      if (pendingFile) {
+        setUploadPct(0);
+        attachment = await onUpload(pendingFile, setUploadPct);
+      }
       await onSend(body, attachment);
       setText("");
       setPendingFile(null);
@@ -271,11 +287,23 @@ export default function ChatPanel({
       setError(e instanceof Error ? e.message : "No se pudo enviar");
     } finally {
       setBusy(false);
+      setUploadPct(null);
     }
   };
 
   return (
-    <div className="flex w-[300px] flex-none flex-col border border-line2 bg-panel2">
+    <div
+      {...getRootProps()}
+      className="relative flex w-[300px] flex-none flex-col border border-line2 bg-panel2"
+    >
+      <input {...getInputProps()} />
+      {isDragActive && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-cyan bg-cyan/10">
+          <span className="font-mono text-[10px] tracking-[3px] text-cyan">
+            SUELTA EL ARCHIVO AQUÍ
+          </span>
+        </div>
+      )}
       <div className="flex flex-none items-center gap-2 border-b border-line px-3 py-2.5">
         <span className="font-mono text-[10px] tracking-[3px] text-cyan">
           CHAT
@@ -347,33 +375,42 @@ export default function ChatPanel({
           </div>
         )}
         {pendingFile && (
-          <div className="mb-2 flex items-center gap-2 border border-line2 bg-field px-2 py-1.5">
-            <Paperclip size={11} className="flex-none text-cyan/70" />
-            <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-fg2">
-              {busy ? "SUBIENDO… " : ""}
-              {pendingFile.name}
-            </span>
-            <button
-              onClick={() => pickFile(null)}
-              disabled={busy}
-              className="cursor-pointer text-fg3 hover:text-red"
-            >
-              <X size={11} />
-            </button>
+          <div className="mb-2 border border-line2 bg-field">
+            <div className="flex items-center gap-2 px-2 py-1.5">
+              <Paperclip size={11} className="flex-none text-cyan/70" />
+              <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-fg2">
+                {pendingFile.name}
+              </span>
+              {uploadPct != null ? (
+                <span className="flex-none font-mono text-[9px] text-cyan">
+                  {uploadPct}%
+                </span>
+              ) : (
+                <span className="flex-none font-mono text-[9px] text-fg3">
+                  {formatBytes(pendingFile.size)}
+                </span>
+              )}
+              <button
+                onClick={() => pickFile(null)}
+                disabled={busy}
+                className="cursor-pointer text-fg3 hover:text-red disabled:opacity-40"
+              >
+                <X size={11} />
+              </button>
+            </div>
+            {uploadPct != null && (
+              <div className="h-[3px] w-full bg-line2">
+                <div
+                  className="h-full bg-cyan transition-[width] duration-150"
+                  style={{ width: `${uploadPct}%` }}
+                />
+              </div>
+            )}
           </div>
         )}
         <div className="flex items-center gap-1.5">
-          <input
-            ref={fileInputRef}
-            type="file"
-            hidden
-            onChange={(e) => {
-              pickFile(e.target.files?.[0] ?? null);
-              e.target.value = "";
-            }}
-          />
           <button
-            onClick={() => fileInputRef.current?.click()}
+            onClick={open}
             disabled={busy}
             title="Adjuntar archivo"
             className="flex-none cursor-pointer border border-line2 p-2 text-fg2 hover:border-cyan hover:text-cyan disabled:opacity-40"

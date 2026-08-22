@@ -146,7 +146,7 @@ def upload_attachment(
 
     data = file.file.read(MAX_CHAT_FILE_BYTES + 1)
     if len(data) > MAX_CHAT_FILE_BYTES:
-        raise HTTPException(status_code=413, detail="El archivo supera los 20MB")
+        raise HTTPException(status_code=413, detail="El archivo supera 1GB")
     if not data:
         raise HTTPException(status_code=400, detail="Archivo vacío")
 

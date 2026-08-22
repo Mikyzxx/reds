@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useDropzone } from "react-dropzone";
 import { AtSign, Camera, Mail, Trash2 } from "lucide-react";
 import { getStoredUser, removeAvatar, uploadAvatar } from "@/lib/auth";
 import type { User } from "@/lib/types";
@@ -13,11 +14,8 @@ export default function ProfilePage() {
   const [user, setUser] = useState<User | null>(getStoredUser());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
 
-  async function onFileSelected(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
+  async function handleFile(file: File | undefined) {
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
@@ -54,6 +52,17 @@ export default function ProfilePage() {
     }
   }
 
+  // Zona de drop sobre la tarjeta del perfil; el diálogo solo se abre desde
+  // los botones (noClick). `accept` filtra a los formatos de avatar.
+  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+    onDrop: (accepted) => void handleFile(accepted[0]),
+    noClick: true,
+    noKeyboard: true,
+    multiple: false,
+    disabled: busy,
+    accept: { "image/jpeg": [], "image/png": [], "image/webp": [] },
+  });
+
   if (!user) return null;
 
   return (
@@ -68,7 +77,18 @@ export default function ProfilePage() {
       </header>
 
       <div className="flex-1 overflow-auto p-7">
-        <div className="flex max-w-md flex-col gap-6 border border-line2 bg-panel2 p-6">
+        <div
+          {...getRootProps()}
+          className="relative flex max-w-md flex-col gap-6 border border-line2 bg-panel2 p-6"
+        >
+          <input {...getInputProps()} />
+          {isDragActive && (
+            <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-cyan bg-cyan/10">
+              <span className="font-mono text-[10px] tracking-[3px] text-cyan">
+                SUELTA LA IMAGEN AQUÍ
+              </span>
+            </div>
+          )}
           <div className="flex items-center gap-5">
             <div className="group relative h-20 w-20 flex-none">
               {user.avatar_url ? (
@@ -86,7 +106,7 @@ export default function ProfilePage() {
                 type="button"
                 title="Cambiar foto"
                 disabled={busy}
-                onClick={() => inputRef.current?.click()}
+                onClick={open}
                 className="absolute inset-0 flex cursor-pointer items-center justify-center bg-bg/70 opacity-0 transition group-hover:opacity-100 disabled:cursor-not-allowed"
               >
                 <Camera size={18} strokeWidth={2} className="text-cyan" />
@@ -108,19 +128,11 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            onChange={onFileSelected}
-            className="hidden"
-          />
-
           <div className="flex gap-2.5">
             <button
               type="button"
               disabled={busy}
-              onClick={() => inputRef.current?.click()}
+              onClick={open}
               className="flex cursor-pointer items-center gap-1.5 bg-cyan px-4 py-[9px] font-mono text-[11px] font-semibold tracking-wide text-[#04121a] hover:bg-cyan-hi disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Camera size={13} strokeWidth={2.5} />

@@ -2,6 +2,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from .config import MAX_CHAT_FILE_BYTES
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -137,7 +139,7 @@ class GroupOut(BaseModel):
 class ChatAttachmentIn(BaseModel):
     name: str = Field(min_length=1, max_length=255)
     url: str = Field(min_length=1, max_length=255)
-    size: int = Field(ge=0, le=20 * 1024 * 1024)
+    size: int = Field(ge=0, le=MAX_CHAT_FILE_BYTES)
     mime: str = Field(min_length=1, max_length=128)
 
 

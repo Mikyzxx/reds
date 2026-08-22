@@ -4,6 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getToken, wsBase } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import {
+  AV_SETTINGS_EVENT,
+  applySink,
+  camConstraints,
+  getJoinMuted,
+  micConstraints,
+  setJoinMuted,
+} from "@/lib/avSettings";
+import { playSound } from "@/lib/sounds";
+import {
   fetchMessages,
   sendMessage,
   type ChatAttachment,
@@ -71,7 +80,8 @@ export interface ShareStatsSnapshot {
 export function useVoiceCall(groupId: number | null) {
   const [status, setStatus] = useState<CallStatus>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [micOn, setMicOn] = useState(true);
+  // mute persistente (estilo Discord): entra silenciado si salió silenciado
+  const [micOn, setMicOn] = useState(() => !getJoinMuted());
   const [camOn, setCamOn] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [peers, setPeers] = useState<CallPeer[]>([]);
@@ -114,6 +124,8 @@ export function useVoiceCall(groupId: number | null) {
   );
   const closedRef = useRef(false);
   const myIdRef = useRef<number>(getStoredUser()?.id ?? 0);
+  // ¿llegó a establecerse la conexión? gobierna el sonido de salida al colgar
+  const wasConnectedRef = useRef(false);
 
   // chat de sala
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -132,6 +144,7 @@ export function useVoiceCall(groupId: number | null) {
     );
     if (!chatOpenRef.current && msg.userId !== myIdRef.current) {
       setChatUnread((n) => n + 1);
+      playSound("mensaje");
     }
   }, []);
 
@@ -292,6 +305,7 @@ export function useVoiceCall(groupId: number | null) {
           if (!audio) {
             audio = new Audio();
             audio.autoplay = true;
+            applySink(audio); // salida preferida (Ajustes)
             els.set(stream.id, audio);
           }
           audio.srcObject = stream;
@@ -376,6 +390,8 @@ export function useVoiceCall(groupId: number | null) {
           infos.forEach((p) => shareIdsRef.current.set(p.userId, p.shareStreamId));
           setPeers(infos.map(asCallPeer));
           setStatus("connected");
+          wasConnectedRef.current = true;
+          playSound("entrada"); // entraste a la sala
           // crear la pc (con nuestros tracks) dispara onnegotiationneeded → offer
           infos.forEach((p) => createEntry(p.userId));
           break;
@@ -387,6 +403,7 @@ export function useVoiceCall(groupId: number | null) {
             ...prev.filter((p) => p.userId !== info.userId),
             asCallPeer(info),
           ]);
+          playSound("entrada"); // alguien entró
           // el recién llegado inicia la negociación hacia nosotros
           break;
         }
@@ -402,6 +419,7 @@ export function useVoiceCall(groupId: number | null) {
           shareIdsRef.current.delete(userId);
           analysersRef.current.delete(userId);
           setPeers((prev) => prev.filter((p) => p.userId !== userId));
+          playSound("salida"); // alguien salió
           break;
         }
         case "peer-mute": {
@@ -512,12 +530,24 @@ export function useVoiceCall(groupId: number | null) {
     (async () => {
       setStatus("connecting");
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true },
-        });
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: micConstraints(),
+          });
+        } catch {
+          // el mic preferido (Ajustes) puede ya no existir: caer al default
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true },
+          });
+        }
         if (cancelled) {
           stream.getTracks().forEach((t) => t.stop());
           return;
+        }
+        // respeta el mute persistido: el track nace deshabilitado
+        if (getJoinMuted()) {
+          stream.getAudioTracks().forEach((t) => (t.enabled = false));
         }
         micStreamRef.current = stream;
         attachAnalyser("self", stream);
@@ -533,6 +563,13 @@ export function useVoiceCall(groupId: number | null) {
       const token = getToken() ?? "";
       ws = new WebSocket(`${wsBase()}/ws/call/${groupId}?token=${token}`);
       wsRef.current = ws;
+      ws.onopen = () => {
+        // si entramos silenciados, avisar al server para que los peers
+        // vean el badge de mute desde el principio
+        if (!cancelled && getJoinMuted()) {
+          ws?.send(JSON.stringify({ type: "mute" }));
+        }
+      };
 
       // historial del chat en paralelo a la conexión (≤50 mensajes)
       fetchMessages(groupId)
@@ -592,13 +629,18 @@ export function useVoiceCall(groupId: number | null) {
       audioCtxRef.current?.close().catch(() => {});
       audioCtxRef.current = null;
 
+      // sonido de colgar, solo si la conexión llegó a establecerse (evita
+      // sonar en el doble montaje de StrictMode o si el join falló)
+      if (wasConnectedRef.current) playSound("salida");
+      wasConnectedRef.current = false;
+
       // deja el estado listo para la próxima llamada (o para "idle" si no
       // hay ninguna otra): se ejecuta al salir de esta sala, ya sea porque
       // groupId pasó a null o porque cambió a otra sala distinta
       setStatus("idle");
       setError(null);
       setPeers([]);
-      setMicOn(true);
+      setMicOn(!getJoinMuted());
       setCamOn(false);
       setSharing(false);
       setSelfSpeaking(false);
@@ -630,6 +672,77 @@ export function useVoiceCall(groupId: number | null) {
     }, 220);
     return () => clearInterval(timer);
   }, [micOn, updatePeer]);
+
+  // Aplica en caliente los cambios de dispositivo hechos en /app/settings:
+  // mic y cámara vía replaceTrack (nunca add/removeTrack, ver createEntry),
+  // salida vía setSinkId sobre todos los <audio> existentes.
+  useEffect(() => {
+    const onAvSettings = (e: Event) => {
+      const kind = (e as CustomEvent<{ kind?: string }>).detail?.kind;
+
+      if (kind === "audioOutput") {
+        audioElsRef.current.forEach((els) =>
+          els.forEach((audio) => applySink(audio)),
+        );
+        return;
+      }
+
+      if (kind === "audioInput" && micStreamRef.current) {
+        void (async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              audio: micConstraints(),
+            });
+            const track = stream.getAudioTracks()[0];
+            track.enabled = micOn; // conserva el estado de mute actual
+            entriesRef.current.forEach(({ micTx }) => {
+              void micTx.sender.replaceTrack(track);
+            });
+            micStreamRef.current?.getTracks().forEach((t) => t.stop());
+            micStreamRef.current = stream;
+            attachAnalyser("self", stream);
+          } catch {
+            /* dispositivo no disponible: se mantiene el mic actual */
+          }
+        })();
+        return;
+      }
+
+      if (kind === "videoInput" && camStreamRef.current) {
+        void (async () => {
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: camConstraints(),
+            });
+            const track = stream.getVideoTracks()[0];
+            track.onended = () => {
+              // cámara desconectada/revocada (mismo manejo que toggleCam)
+              camStreamRef.current = null;
+              entriesRef.current.forEach(({ camTx }) => {
+                camTx.sender.replaceTrack(null);
+                camTx.direction = "recvonly";
+              });
+              setLocalCamStream(null);
+              setCamOn(false);
+              send({ type: "cam-off" });
+            };
+            entriesRef.current.forEach(({ camTx }) => {
+              void camTx.sender.replaceTrack(track);
+              camTx.sender.setStreams?.(camOut());
+            });
+            camStreamRef.current?.getTracks().forEach((t) => t.stop());
+            camStreamRef.current = stream;
+            setLocalCamStream(stream);
+          } catch {
+            /* dispositivo no disponible: se mantiene la cámara actual */
+          }
+        })();
+      }
+    };
+
+    window.addEventListener(AV_SETTINGS_EVENT, onAvSettings);
+    return () => window.removeEventListener(AV_SETTINGS_EVENT, onAvSettings);
+  }, [micOn, attachAnalyser, camOut, send]);
 
   /** Ajusta (solo en local) el volumen del audio de pantalla compartida. */
   const setShareVolume = useCallback((v: number) => {
@@ -663,6 +776,7 @@ export function useVoiceCall(groupId: number | null) {
     const next = !micOn;
     stream.getAudioTracks().forEach((t) => (t.enabled = next));
     setMicOn(next);
+    setJoinMuted(!next); // recordar el estado para la próxima llamada
     send({ type: next ? "unmute" : "mute" });
   }, [micOn, send]);
 
@@ -680,9 +794,17 @@ export function useVoiceCall(groupId: number | null) {
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 } },
-      });
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: camConstraints(),
+        });
+      } catch {
+        // la cámara preferida (Ajustes) puede ya no existir: caer al default
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 } },
+        });
+      }
       camStreamRef.current = stream;
       const track = stream.getVideoTracks()[0];
       track.onended = () => {
