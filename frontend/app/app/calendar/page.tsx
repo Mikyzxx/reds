@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import GroupChips from "@/components/GroupChips";
 import { useGroups } from "@/hooks/useGroups";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { api } from "@/lib/api";
 import {
   addDays,
@@ -84,6 +85,10 @@ export default function CalendarPage() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  // Día tocado en móvil: abre una hoja inferior con sus tareas (las barras de
+  // rango no caben en celdas de ~50px).
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
+  const isMobile = useIsMobile();
 
   const error = taskError ?? groupsError;
   const tasks = board && board.groupId === groupId ? board.items : null;
@@ -117,6 +122,13 @@ export default function CalendarPage() {
   const scheduled = (tasks ?? []).filter((t) => taskRange(t) !== null);
   const unscheduled = (tasks ?? []).filter((t) => taskRange(t) === null);
   const now = today();
+
+  function tasksOnDay(day: Date): Task[] {
+    return scheduled.filter((t) => {
+      const range = taskRange(t)!;
+      return range.from <= day && day <= range.to;
+    });
+  }
 
   async function saveDates(task: Task, start: string, end: string) {
     try {
@@ -166,7 +178,7 @@ export default function CalendarPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex items-center gap-4 border-b border-line px-7 py-5">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div className="min-w-0">
           <div className="text-xl font-bold first-letter:uppercase">
             {formatMonthYear(month)}
@@ -213,13 +225,13 @@ export default function CalendarPage() {
       </header>
 
       {error && (
-        <div className="mx-7 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
+        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
           ✕ {error}
         </div>
       )}
 
       <div className="flex min-h-0 flex-1">
-        <div className="flex min-w-0 flex-1 flex-col p-7 pb-0">
+        <div className="flex min-w-0 flex-1 flex-col p-4 pb-0 sm:p-7 sm:pb-0">
           <div className="grid grid-cols-7 border border-line bg-panel">
             {WEEKDAYS.map((d) => (
               <div
@@ -241,9 +253,13 @@ export default function CalendarPage() {
                   {days.map((day) => {
                     const isToday = isSameDay(day, now);
                     const outside = day.getMonth() !== month.getMonth();
+                    const dayTasks = isMobile ? tasksOnDay(day) : [];
                     return (
                       <div
                         key={day.toISOString()}
+                        onClick={
+                          isMobile ? () => setSelectedDay(day) : undefined
+                        }
                         className={`border-r border-line last:border-r-0 ${
                           outside ? "bg-bg/60" : "bg-panel/30"
                         } ${isToday ? "bg-cyan/5" : ""}`}
@@ -259,12 +275,28 @@ export default function CalendarPage() {
                         >
                           {day.getDate()}
                         </span>
+                        {/* Móvil: las tareas del día se resumen en dots */}
+                        {dayTasks.length > 0 && (
+                          <span className="flex flex-wrap gap-0.5 px-1 sm:hidden">
+                            {dayTasks.slice(0, 3).map((t) => (
+                              <span
+                                key={t.id}
+                                className={`h-1.5 w-1.5 ${columnMeta(t.status).dot}`}
+                              />
+                            ))}
+                            {dayTasks.length > 3 && (
+                              <span className="font-mono text-[8px] leading-[6px] text-fg3">
+                                +
+                              </span>
+                            )}
+                          </span>
+                        )}
                       </div>
                     );
                   })}
                 </div>
 
-                <div className="relative grid h-full auto-rows-[21px] grid-cols-7 gap-y-1 overflow-y-auto px-1 pt-7 pb-1">
+                <div className="relative hidden h-full auto-rows-[21px] grid-cols-7 gap-y-1 overflow-y-auto px-1 pt-7 pb-1 sm:grid">
                   {segments.map((s) => {
                     const meta = columnMeta(s.task.status);
                     return (
@@ -320,6 +352,50 @@ export default function CalendarPage() {
           </div>
         </div>
 
+        {isMobile && selectedDay && !selected && (
+          <>
+            <div
+              className="fixed inset-0 z-40 bg-bg/70 sm:hidden"
+              onClick={() => setSelectedDay(null)}
+            />
+            <div className="fixed inset-x-0 bottom-0 z-50 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto border-t border-cyan/30 bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:hidden">
+              <div className="flex items-center gap-2">
+                <span className="min-w-0 flex-1 font-mono text-[11px] tracking-[2px] text-cyan first-letter:uppercase">
+                  {formatFull(selectedDay)}
+                </span>
+                <button
+                  title="Cerrar"
+                  onClick={() => setSelectedDay(null)}
+                  className="cursor-pointer p-1 text-fg3 hover:text-fg"
+                >
+                  <X size={16} strokeWidth={2} />
+                </button>
+              </div>
+              {tasksOnDay(selectedDay).map((t) => {
+                const meta = columnMeta(t.status);
+                return (
+                  <button
+                    key={t.id}
+                    onClick={() => {
+                      setSelectedDay(null);
+                      setSelectedId(t.id);
+                    }}
+                    className={`flex cursor-pointer items-center gap-2 border px-3 py-2.5 text-left font-mono text-[11px] ${meta.bar}`}
+                  >
+                    <span className={`h-1.5 w-1.5 flex-none ${meta.dot}`} />
+                    <span className="min-w-0 flex-1 truncate">{t.title}</span>
+                  </button>
+                );
+              })}
+              {tasksOnDay(selectedDay).length === 0 && (
+                <span className="py-4 text-center font-mono text-[10px] text-fg3">
+                  sin tareas este día
+                </span>
+              )}
+            </div>
+          </>
+        )}
+
         {selected && (
           // la key remonta el panel al cambiar de tarea, así sus inputs de
           // fecha se reinician con los valores de la tarea nueva
@@ -366,7 +442,13 @@ function TaskPanel({
     "w-full border border-line2 bg-field px-2.5 py-2 font-mono text-[12px] text-fg outline-none focus:border-cyan/50 cursor-pointer";
 
   return (
-    <aside className="flex w-[320px] flex-none flex-col gap-4 overflow-y-auto border-l border-line bg-panel p-5">
+    <>
+      {/* En móvil el panel es una hoja inferior; el fondo cierra al tocar */}
+      <div
+        className="fixed inset-0 z-40 bg-bg/70 sm:hidden"
+        onClick={onClose}
+      />
+      <aside className="fixed inset-x-0 bottom-0 z-50 flex max-h-[75dvh] flex-none flex-col gap-4 overflow-y-auto border-t border-cyan/30 bg-panel p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:static sm:z-auto sm:max-h-none sm:w-[320px] sm:border-t-0 sm:border-l sm:border-line sm:pb-5">
       <div className="flex items-start gap-2">
         <span className="min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words">
           {task.title}
@@ -480,5 +562,6 @@ function TaskPanel({
         </Link>
       </div>
     </aside>
+    </>
   );
 }

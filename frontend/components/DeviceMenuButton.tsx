@@ -90,7 +90,7 @@ export default function DeviceMenuButton({
       </button>
 
       {open && (
-        <div className="absolute right-0 bottom-full z-50 mb-2 w-64 border border-line2 bg-panel2 py-1 shadow-[0_0_24px_rgba(0,229,255,.12)]">
+        <div className="fixed inset-x-2 bottom-20 z-50 border border-line2 bg-panel2 py-1 shadow-[0_0_24px_rgba(0,229,255,.12)] sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-full sm:mb-2 sm:w-64">
           {visible.map((kind) => (
             <div key={kind}>
               <div className="px-3 pt-2.5 pb-1 font-mono text-[9px] tracking-[2px] text-fg3">

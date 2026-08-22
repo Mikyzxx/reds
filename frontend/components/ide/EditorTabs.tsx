@@ -40,7 +40,7 @@ export default function EditorTabs({
                 e.stopPropagation();
                 onClose(path);
               }}
-              className="cursor-pointer text-fg3 opacity-0 group-hover:opacity-100 hover:text-red"
+              className="cursor-pointer text-fg3 opacity-100 hover:text-red sm:opacity-0 sm:group-hover:opacity-100"
             >
               <X size={11} />
             </button>

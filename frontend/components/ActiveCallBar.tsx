@@ -18,7 +18,7 @@ export default function ActiveCallBar() {
   const total = peers.length + 1;
 
   return (
-    <div className="fixed right-6 bottom-6 z-50 flex items-center gap-3 border border-cyan/40 bg-panel2 px-4 py-2.5 shadow-[0_0_24px_rgba(0,229,255,.15)]">
+    <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5 border border-cyan/40 bg-panel2 px-3 py-2 shadow-[0_0_24px_rgba(0,229,255,.15)] sm:right-6 sm:bottom-6 sm:gap-3 sm:px-4 sm:py-2.5">
       <span
         className={`h-2 w-2 rounded-full ${
           status === "connected"
@@ -27,7 +27,12 @@ export default function ActiveCallBar() {
         }`}
       />
       <span className="font-mono text-[11px] text-fg2">
-        EN LLAMADA · {total} participante{total === 1 ? "" : "s"}
+        <span className="hidden sm:inline">EN LLAMADA · </span>
+        {total}
+        <span className="hidden sm:inline">
+          {" "}
+          participante{total === 1 ? "" : "s"}
+        </span>
       </span>
       {chatUnread > 0 && (
         <span className="flex items-center gap-1 bg-cyan px-1.5 py-px font-mono text-[9px] font-semibold text-[#04121a]">

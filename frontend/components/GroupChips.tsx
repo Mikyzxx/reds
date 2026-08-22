@@ -14,7 +14,7 @@ export default function GroupChips({
   onSelect: (id: number) => void;
 }) {
   return (
-    <div className="ml-auto flex max-w-[50%] items-center gap-1.5 overflow-x-auto">
+    <div className="ml-auto flex max-w-full items-center gap-1.5 overflow-x-auto sm:max-w-[50%]">
       {groups?.map((g) => (
         <button
           key={g.id}

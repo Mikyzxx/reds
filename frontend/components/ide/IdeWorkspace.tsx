@@ -2,6 +2,7 @@
 
 import {
   ArrowLeft,
+  FolderTree,
   GitBranch,
   GitCommitHorizontal,
   RefreshCw,
@@ -66,6 +67,8 @@ export default function IdeWorkspace({
   const [commitError, setCommitError] = useState<string | null>(null);
   const [pullBusy, setPullBusy] = useState(false);
   const [conflicts, setConflicts] = useState<PullConflict[] | null>(null);
+  // En móvil el árbol vive en un drawer que se abre desde la barra de acciones
+  const [treeOpen, setTreeOpen] = useState(false);
 
   const dirtyPaths = useMemo(
     () =>
@@ -391,13 +394,20 @@ export default function IdeWorkspace({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       {/* barra de acciones */}
-      <div className="flex flex-none items-center gap-3 border-b border-line bg-panel px-4 py-2">
+      <div className="flex flex-none flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line bg-panel px-2 py-2 sm:px-4">
         <button
           onClick={exit}
           title="Cambiar de repositorio"
           className="cursor-pointer text-fg3 hover:text-fg"
         >
           <ArrowLeft size={15} />
+        </button>
+        <button
+          onClick={() => setTreeOpen(true)}
+          title="Abrir el árbol de archivos"
+          className="cursor-pointer text-fg3 hover:text-cyan sm:hidden"
+        >
+          <FolderTree size={15} strokeWidth={1.75} />
         </button>
         <span className="font-mono text-xs text-fg">{repo.full_name}</span>
         <span className="flex items-center gap-1 font-mono text-[11px] text-fg2">
@@ -445,8 +455,18 @@ export default function IdeWorkspace({
       </div>
 
       {/* cuerpo: árbol + editor */}
-      <div className="flex min-h-0 flex-1">
-        <aside className="w-[260px] flex-none overflow-hidden border-r border-line bg-panel">
+      <div className="relative flex min-h-0 flex-1">
+        {treeOpen && (
+          <div
+            className="absolute inset-0 z-30 bg-bg/70 sm:hidden"
+            onClick={() => setTreeOpen(false)}
+          />
+        )}
+        <aside
+          className={`absolute inset-y-0 left-0 z-40 w-[85vw] max-w-[300px] flex-none overflow-hidden border-r border-line bg-panel transition-transform sm:static sm:z-auto sm:w-[260px] sm:max-w-none sm:translate-x-0 ${
+            treeOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
           {loadingTree ? (
             <div className="animate-nexapulse p-4 font-mono text-[10px] tracking-[2px] text-fg3">
               CARGANDO ÁRBOL…
@@ -458,7 +478,10 @@ export default function IdeWorkspace({
               entries={entries}
               dirtyPaths={dirtyPaths}
               activePath={activePath}
-              onOpenFile={(p) => void openFile(p)}
+              onOpenFile={(p) => {
+                setTreeOpen(false);
+                void openFile(p);
+              }}
             />
           )}
         </aside>

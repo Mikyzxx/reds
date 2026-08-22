@@ -178,7 +178,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex items-center gap-4 border-b border-line px-7 py-5">
+      <header className="flex items-center gap-4 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div>
           <div className="text-xl font-bold">Ajustes</div>
           <div className="mt-0.5 font-mono text-[11px] text-fg2">
@@ -187,7 +187,7 @@ export default function SettingsPage() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-7">
+      <div className="flex-1 overflow-auto p-4 sm:p-7">
         <div className="flex max-w-md flex-col gap-7 border border-line2 bg-panel2 p-6">
           {/* ENTRADA — micrófono */}
           <section className="flex flex-col gap-2.5">

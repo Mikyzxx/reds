@@ -1,7 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Maximize, Minimize, Volume1, Volume2, VolumeX } from "lucide-react";
+import {
+  Activity,
+  Maximize,
+  Minimize,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import type { ShareStatsSnapshot } from "@/hooks/useVoiceCall";
 import StatsOverlay from "./StatsOverlay";
 import VideoSurface from "./VideoSurface";
@@ -77,7 +84,7 @@ export default function ShareStage({
   }, [cssFullscreen]);
 
   return (
-    <div className="flex min-h-0 flex-1 gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 sm:flex-row">
       <div
         ref={panelRef}
         onDoubleClick={toggleFullscreen}
@@ -146,13 +153,26 @@ export default function ShareStage({
           ) : (
             <Maximize size={12} strokeWidth={2} />
           )}
-          {isFull ? "SALIR" : "COMPLETA"}
+          <span className="hidden sm:inline">
+            {isFull ? "SALIR" : "COMPLETA"}
+          </span>
         </button>
+        {/* en táctil no hay clic derecho: botón visible para las estadísticas */}
+        {sampleStats && (
+          <button
+            onClick={() => setShowStats((v) => !v)}
+            title="Estadísticas de conexión"
+            className="absolute top-2.5 right-2.5 z-10 cursor-pointer border border-line2 bg-bg/80 p-1.5 text-fg2 backdrop-blur-sm hover:border-cyan hover:text-cyan sm:hidden"
+          >
+            <Activity size={12} strokeWidth={2} />
+          </button>
+        )}
         {showStats && sampleStats && (
           <StatsOverlay sample={sampleStats} onClose={() => setShowStats(false)} />
         )}
       </div>
-      <div className="flex w-[240px] flex-none flex-col gap-3 overflow-y-auto [&>*]:aspect-video [&>*]:flex-none">
+      {/* Móvil: fila horizontal scrollable bajo la captura; desktop: columna */}
+      <div className="flex h-24 w-full flex-none flex-row gap-3 overflow-x-auto sm:h-auto sm:w-[240px] sm:flex-col sm:overflow-x-visible sm:overflow-y-auto [&>*]:aspect-video [&>*]:flex-none">
         {children}
       </div>
     </div>

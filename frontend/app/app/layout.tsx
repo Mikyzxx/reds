@@ -34,7 +34,7 @@ export default function AppLayout({
 
   if (loading || !user) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center">
+      <div className="flex h-dvh w-full items-center justify-center">
         <span className="animate-nexapulse font-mono text-[11px] tracking-[3px] text-cyan">
           CARGANDO NEXA_OS…
         </span>
@@ -44,20 +44,17 @@ export default function AppLayout({
 
   return (
     <CallProvider>
-      <div className="flex h-screen w-screen overflow-hidden">
-        {/* En móvil se reduce a un rail de iconos: con 216px fijos el contenido
-            se quedaba sin ancho utilizable en pantallas de ~375px. */}
-        <nav className="flex w-[60px] flex-none flex-col border-r border-line bg-panel py-4 sm:w-[216px] sm:py-5">
-          <div className="flex items-baseline justify-center gap-2 pb-5 sm:justify-start sm:px-5 sm:pb-6">
-            <span className="text-[15px] font-bold tracking-wide sm:text-[19px]">
-              NEXA
-            </span>
-            <span className="hidden font-mono text-[9px] tracking-[2px] text-cyan sm:inline">
+      <div className="flex h-dvh w-full overflow-hidden">
+        {/* En móvil la navegación vive en la bottom-nav; el sidebar es solo desktop. */}
+        <nav className="hidden w-[216px] flex-none flex-col border-r border-line bg-panel py-5 sm:flex">
+          <div className="flex items-baseline gap-2 px-5 pb-6">
+            <span className="text-[19px] font-bold tracking-wide">NEXA</span>
+            <span className="font-mono text-[9px] tracking-[2px] text-cyan">
               v0.1
             </span>
           </div>
 
-          <div className="flex flex-col gap-0.5 px-1.5 sm:px-2.5">
+          <div className="flex flex-col gap-0.5 px-2.5">
             {NAV_ITEMS.map((item) => {
               const active = pathname.startsWith(item.href);
               return (
@@ -65,27 +62,25 @@ export default function AppLayout({
                   key={item.href}
                   href={item.href}
                   title={item.label}
-                  className={`flex items-center justify-center gap-2.5 border-l-2 py-3.5 font-mono text-xs tracking-wide sm:justify-start sm:px-3.5 sm:py-[11px] ${
+                  className={`flex items-center gap-2.5 border-l-2 px-3.5 py-[11px] font-mono text-xs tracking-wide ${
                     active
                       ? "border-cyan bg-cyan/10 text-fg"
                       : "border-transparent text-fg2 hover:text-fg"
                   }`}
                 >
-                  <span className="hidden text-[10px] text-cyan sm:inline">
-                    {item.num}
-                  </span>
+                  <span className="text-[10px] text-cyan">{item.num}</span>
                   <item.Icon
-                    size={16}
+                    size={14}
                     strokeWidth={1.75}
-                    className="flex-none text-cyan/70 sm:size-3.5"
+                    className="flex-none text-cyan/70"
                   />
-                  <span className="hidden sm:inline">{item.label}</span>
+                  <span>{item.label}</span>
                 </Link>
               );
             })}
           </div>
 
-          <div className="mt-auto flex flex-col items-center gap-3 border-t border-line px-2 pt-4 sm:flex-row sm:gap-2.5 sm:px-5">
+          <div className="mt-auto flex items-center gap-2.5 border-t border-line px-5 pt-4">
             <Link
               href="/app/profile"
               title="Ver perfil"
@@ -102,7 +97,7 @@ export default function AppLayout({
                   {user.initials}
                 </div>
               )}
-              <div className="hidden min-w-0 sm:block">
+              <div className="min-w-0">
                 <div className="truncate text-xs font-semibold">
                   {user.display_name}
                 </div>
@@ -117,16 +112,62 @@ export default function AppLayout({
                 logout();
                 router.replace("/login");
               }}
-              className="cursor-pointer text-fg3 hover:text-red sm:ml-auto"
+              className="ml-auto cursor-pointer text-fg3 hover:text-red"
             >
               <Power size={14} strokeWidth={2} />
             </button>
           </div>
         </nav>
 
-        <main className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <main className="flex min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.5rem+env(safe-area-inset-bottom))] sm:pb-0">
           {children}
         </main>
+
+        {/* Bottom-nav móvil: 6 secciones + avatar → perfil */}
+        <nav className="fixed inset-x-0 bottom-0 z-40 flex h-[calc(3.5rem+env(safe-area-inset-bottom))] items-stretch border-t border-line bg-panel pb-[env(safe-area-inset-bottom)] sm:hidden">
+          {NAV_ITEMS.map((item) => {
+            const active = pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={item.label}
+                className={`flex flex-1 flex-col items-center justify-center gap-1 border-t-2 ${
+                  active
+                    ? "border-cyan bg-cyan/10 text-fg"
+                    : "border-transparent text-fg2"
+                }`}
+              >
+                <item.Icon
+                  size={20}
+                  strokeWidth={1.75}
+                  className="text-cyan/70"
+                />
+              </Link>
+            );
+          })}
+          <Link
+            href="/app/profile"
+            title="Ver perfil"
+            className={`flex flex-1 flex-col items-center justify-center border-t-2 ${
+              pathname.startsWith("/app/profile")
+                ? "border-cyan bg-cyan/10"
+                : "border-transparent"
+            }`}
+          >
+            {user.avatar_url ? (
+              <img
+                src={assetUrl(user.avatar_url)}
+                alt={user.display_name}
+                className="h-6 w-6 border border-cyan/30 object-cover"
+              />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center border border-cyan/30 bg-cyan/10 font-mono text-[9px] text-cyan">
+                {user.initials}
+              </span>
+            )}
+          </Link>
+        </nav>
 
         <ActiveCallBar />
       </div>

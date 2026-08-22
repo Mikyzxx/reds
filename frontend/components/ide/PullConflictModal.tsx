@@ -3,6 +3,7 @@
 import { DiffEditor } from "@monaco-editor/react";
 import { GitPullRequestArrow } from "lucide-react";
 import { useState } from "react";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { configureMonaco, EDITOR_OPTIONS, NEXA_THEME } from "./CodeEditor";
 
 export interface PullConflict {
@@ -20,6 +21,7 @@ export default function PullConflictModal({
   onResolve: (path: string, decision: "mine" | "remote") => void;
 }) {
   const [index, setIndex] = useState(0);
+  const isMobile = useIsMobile();
   const conflict = conflicts[index];
   if (!conflict) return null;
 
@@ -30,8 +32,8 @@ export default function PullConflictModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80">
-      <div className="flex h-[80vh] w-[85vw] flex-col border border-line2 bg-panel">
-        <div className="flex items-center gap-2 border-b border-line px-4 py-3">
+      <div className="flex h-[85dvh] w-[95vw] flex-col border border-line2 bg-panel sm:h-[80vh] sm:w-[85vw]">
+        <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <GitPullRequestArrow size={14} className="text-amber" />
           <span className="font-mono text-[11px] tracking-[2px] text-fg">
             CONFLICTO {index + 1}/{conflicts.length}
@@ -50,11 +52,16 @@ export default function PullConflictModal({
             modified={conflict.localContent}
             theme={NEXA_THEME}
             beforeMount={configureMonaco}
-            options={{ ...EDITOR_OPTIONS, readOnly: true, renderSideBySide: true }}
+            options={{
+              ...EDITOR_OPTIONS,
+              readOnly: true,
+              // en móvil el diff lado a lado no cabe: vista inline
+              renderSideBySide: !isMobile,
+            }}
           />
         </div>
 
-        <div className="flex justify-end gap-2 border-t border-line px-4 py-3">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
           <button
             onClick={() => decide("remote")}
             className="cursor-pointer border border-line2 px-4 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:text-fg"

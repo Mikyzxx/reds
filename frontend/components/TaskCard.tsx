@@ -1,11 +1,17 @@
 "use client";
 
-import { DragEvent } from "react";
-import { CalendarDays, GripVertical, Pencil, Trash2 } from "lucide-react";
+import { DragEvent, useEffect, useRef, useState } from "react";
+import {
+  ArrowRightLeft,
+  CalendarDays,
+  GripVertical,
+  Pencil,
+  Trash2,
+} from "lucide-react";
 import TaskForm, { TaskFormValues } from "@/components/TaskForm";
 import { formatRange, parseISODate, today } from "@/lib/dates";
-import { priorityMeta } from "@/lib/planner";
-import type { Task, User } from "@/lib/types";
+import { COLUMNS, priorityMeta } from "@/lib/planner";
+import type { Task, TaskStatus, User } from "@/lib/types";
 
 export default function TaskCard({
   task,
@@ -16,6 +22,7 @@ export default function TaskCard({
   onCancelEdit,
   onSave,
   onDelete,
+  onMove,
   onDragStart,
   onDragEnd,
   onDragOver,
@@ -29,11 +36,25 @@ export default function TaskCard({
   onCancelEdit: () => void;
   onSave: (values: TaskFormValues) => Promise<void>;
   onDelete: () => void;
+  onMove: (status: TaskStatus) => void;
   onDragStart: () => void;
   onDragEnd: () => void;
   onDragOver: (e: DragEvent<HTMLDivElement>) => void;
   onDrop: (e: DragEvent<HTMLDivElement>) => void;
 }) {
+  // Menú "Mover a…": alternativa al drag para pantallas táctiles (y teclado).
+  const [moveOpen, setMoveOpen] = useState(false);
+  const moveRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!moveOpen) return;
+    const close = (e: PointerEvent) => {
+      if (!moveRef.current?.contains(e.target as Node)) setMoveOpen(false);
+    };
+    window.addEventListener("pointerdown", close);
+    return () => window.removeEventListener("pointerdown", close);
+  }, [moveOpen]);
+
   const priority = priorityMeta(task.priority);
   const range = formatRange(task.start_date, task.end_date);
   const late =
@@ -82,7 +103,36 @@ export default function TaskCard({
         <span className="min-w-0 flex-1 text-[13px] leading-snug font-medium break-words">
           {task.title}
         </span>
-        <div className="flex flex-none gap-1.5 opacity-0 transition group-hover:opacity-100">
+        <div className="flex flex-none gap-1.5 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+          <div ref={moveRef} className="relative">
+            <button
+              title="Mover a otra columna"
+              onClick={() => setMoveOpen((v) => !v)}
+              className="cursor-pointer text-fg3 hover:text-cyan"
+            >
+              <ArrowRightLeft size={12} strokeWidth={1.75} />
+            </button>
+            {moveOpen && (
+              <div className="absolute top-full right-0 z-20 mt-1 flex w-40 flex-col border border-line2 bg-panel2 py-1 shadow-[0_0_16px_rgba(0,0,0,.5)]">
+                <span className="px-3 py-1 font-mono text-[9px] tracking-[2px] text-fg3">
+                  MOVER A
+                </span>
+                {COLUMNS.filter((c) => c.status !== task.status).map((c) => (
+                  <button
+                    key={c.status}
+                    onClick={() => {
+                      setMoveOpen(false);
+                      onMove(c.status);
+                    }}
+                    className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-left font-mono text-[10px] tracking-wide hover:bg-cyan/10 ${c.text}`}
+                  >
+                    <span className={`h-1.5 w-1.5 ${c.dot}`} />
+                    {c.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
           <button
             title="Editar tarea"
             onClick={onStartEdit}

@@ -70,7 +70,7 @@ export default function CallsPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex items-center gap-4 border-b border-line px-7 py-5">
+      <header className="flex items-center gap-4 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div>
           <div className="text-xl font-bold">Salas de llamada</div>
           <div className="mt-0.5 font-mono text-[11px] text-fg2">
@@ -91,7 +91,7 @@ export default function CallsPage() {
       {creating && (
         <form
           onSubmit={createGroup}
-          className="flex items-end gap-3 border-b border-line bg-panel px-7 py-4"
+          className="flex flex-col gap-3 border-b border-line bg-panel px-4 py-4 sm:flex-row sm:items-end sm:px-7"
         >
           <div className="flex flex-1 flex-col gap-1.5">
             <label className="font-mono text-[10px] tracking-[2px] text-fg2">
@@ -126,12 +126,12 @@ export default function CallsPage() {
       )}
 
       {error && (
-        <div className="mx-7 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
+        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
           ✕ {error}
         </div>
       )}
 
-      <div className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-4 overflow-auto p-7">
+      <div className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-4 overflow-auto p-4 sm:p-7">
         {groups?.map((g) => (
           <div
             key={g.id}

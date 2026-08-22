@@ -16,6 +16,7 @@ const nextConfig: NextConfig = {
     "*.ngrok.app",
     "*.ngrok.dev",
     "*.ngrok.io",
+    "192.168.1.58"
   ],
   async rewrites() {
     return [

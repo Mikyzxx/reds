@@ -3,6 +3,7 @@
 import Editor, { type Monaco } from "@monaco-editor/react";
 import { FileWarning } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 
 export const NEXA_THEME = "nexa-dark";
 
@@ -129,6 +130,7 @@ export default function CodeEditor({
   onChange: (value: string) => void;
   onSave: () => void;
 }) {
+  const isMobile = useIsMobile();
   // El comando Ctrl/Cmd+S de Monaco se registra una vez; refs para no re-montar
   const onSaveRef = useRef(onSave);
   useEffect(() => {
@@ -164,7 +166,12 @@ export default function CodeEditor({
         );
       }}
       onChange={(value) => onChange(value ?? "")}
-      options={EDITOR_OPTIONS}
+      options={
+        // En táctil: fuente algo mayor y sin plegado para ganar ancho útil
+        isMobile
+          ? { ...EDITOR_OPTIONS, fontSize: 14, folding: false, glyphMargin: false }
+          : EDITOR_OPTIONS
+      }
       loading={
         <span className="animate-nexapulse font-mono text-[11px] tracking-[2px] text-cyan">
           CARGANDO EDITOR…

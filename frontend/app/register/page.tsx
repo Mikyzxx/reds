@@ -44,7 +44,7 @@ export default function RegisterPage() {
 
   return (
     <div
-      className="relative flex h-screen w-screen items-center justify-center overflow-hidden"
+      className="relative flex h-dvh w-full items-center justify-center overflow-hidden px-4"
       style={{
         background:
           "radial-gradient(ellipse 60% 50% at 50% 40%,rgba(0,229,255,.06),transparent 70%),#0a0d12",
@@ -54,7 +54,7 @@ export default function RegisterPage() {
 
       <form
         onSubmit={onSubmit}
-        className="relative w-[380px] border border-cyan/20 bg-panel2 px-10 pt-11 pb-9"
+        className="relative w-full max-w-[380px] border border-cyan/20 bg-panel2 px-6 pt-11 pb-9 sm:px-10"
         style={{ boxShadow: "0 0 60px rgba(0,229,255,.07)" }}
       >
         <div className="absolute -top-px -left-px h-3.5 w-3.5 border-t-2 border-l-2 border-cyan" />

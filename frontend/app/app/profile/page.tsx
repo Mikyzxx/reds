@@ -67,7 +67,7 @@ export default function ProfilePage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex items-center gap-4 border-b border-line px-7 py-5">
+      <header className="flex items-center gap-4 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div>
           <div className="text-xl font-bold">Perfil</div>
           <div className="mt-0.5 font-mono text-[11px] text-fg2">
@@ -76,7 +76,7 @@ export default function ProfilePage() {
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-7">
+      <div className="flex-1 overflow-auto p-4 sm:p-7">
         <div
           {...getRootProps()}
           className="relative flex max-w-md flex-col gap-6 border border-line2 bg-panel2 p-6"

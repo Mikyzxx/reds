@@ -18,6 +18,7 @@ import DeviceMenuButton from "@/components/DeviceMenuButton";
 import ParticipantTile from "@/components/ParticipantTile";
 import ShareStage from "@/components/ShareStage";
 import { useCallSession } from "@/contexts/CallContext";
+import { useIsMobile } from "@/hooks/useMediaQuery";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { uploadAttachment } from "@/lib/chat";
@@ -63,6 +64,16 @@ export default function CallRoomPage({
   } = useCallSession();
 
   const [chatOpen, setChatOpenLocal] = useState(false);
+  const isMobile = useIsMobile();
+
+  // getDisplayMedia no existe en iOS Safari: el botón COMPARTIR se decide en
+  // cliente (en SSR navigator no existe y provocaría un hydration mismatch)
+  const [canShare, setCanShare] = useState(false);
+  useEffect(() => {
+    setCanShare(
+      typeof navigator.mediaDevices?.getDisplayMedia === "function",
+    );
+  }, []);
 
   // avisar al hook cuándo el panel está visible (gobierna los no-leídos);
   // al salir de la página el panel queda cerrado para que cuente de nuevo
@@ -84,7 +95,16 @@ export default function CallRoomPage({
   }, [id]);
 
   const total = peers.length + 1;
-  const cols = total <= 1 ? 1 : total <= 4 ? 2 : 3;
+  // En móvil los tiles van en 1–2 columnas; en desktop hasta 3
+  const cols = isMobile
+    ? total <= 2
+      ? 1
+      : 2
+    : total <= 1
+      ? 1
+      : total <= 4
+        ? 2
+        : 3;
 
   // pantalla activa: la mía o la de un peer (una a la vez)
   const sharingPeer = peers.find((p) => p.shareStreamId != null) ?? null;
@@ -169,8 +189,8 @@ export default function CallRoomPage({
   );
 
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col px-6 py-5">
-      <div className="mb-4 flex items-center gap-3">
+    <div className="flex h-full min-w-0 flex-1 flex-col px-3 py-3 sm:px-6 sm:py-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4 sm:gap-3">
         <span
           className={`h-2 w-2 rounded-full ${
             status === "connected"
@@ -196,7 +216,9 @@ export default function CallRoomPage({
           ) : (
             <Link2 size={12} strokeWidth={2} />
           )}
-          {copied ? "COPIADO" : "COPIAR ENLACE"}
+          <span className="hidden sm:inline">
+            {copied ? "COPIADO" : "COPIAR ENLACE"}
+          </span>
         </button>
       </div>
 
@@ -252,11 +274,12 @@ export default function CallRoomPage({
         )}
       </div>
 
-      <div className="flex justify-center gap-3 pt-[18px] pb-1">
+      <div className="flex flex-wrap justify-center gap-2 pt-3 pb-1 sm:gap-3 sm:pt-[18px]">
         <div className="flex items-stretch">
           <button
             onClick={toggleMic}
-            className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
+            title="Micrófono"
+            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
               micOn
                 ? "border-line2 bg-transparent text-[#b9c6d2]"
                 : "border-red/50 bg-red/10 text-red-hi"
@@ -267,7 +290,7 @@ export default function CallRoomPage({
             ) : (
               <MicOff size={13} strokeWidth={2} />
             )}
-            MIC
+            <span className="hidden sm:inline">MIC</span>
           </button>
           <DeviceMenuButton
             kinds={["audioInput", "audioOutput"]}
@@ -277,7 +300,8 @@ export default function CallRoomPage({
         <div className="flex items-stretch">
           <button
             onClick={toggleCam}
-            className={`flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
+            title="Cámara"
+            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
               camOn
                 ? "border-line2 bg-transparent text-[#b9c6d2]"
                 : "border-red/50 bg-red/10 text-red-hi"
@@ -288,40 +312,45 @@ export default function CallRoomPage({
             ) : (
               <VideoOff size={13} strokeWidth={2} />
             )}
-            CÁM
+            <span className="hidden sm:inline">CÁM</span>
           </button>
           <DeviceMenuButton
             kinds={["videoInput"]}
             className="-ml-px border-line2 text-fg2"
           />
         </div>
-        <button
-          onClick={toggleShare}
-          disabled={sharingPeer != null}
-          title={
-            sharingPeer != null
-              ? `${sharingPeer.displayName} está compartiendo`
-              : undefined
-          }
-          className={`flex cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide disabled:cursor-not-allowed disabled:opacity-50 ${
-            sharing
-              ? "w-[190px] border-cyan bg-cyan/15 text-cyan hover:bg-cyan/25"
-              : "w-[130px] border-line2 text-[#b9c6d2] hover:border-cyan"
-          }`}
-        >
-          <MonitorUp size={13} strokeWidth={2} />
-          {sharing ? "DEJAR DE COMPARTIR" : "COMPARTIR"}
-        </button>
+        {canShare && (
+          <button
+            onClick={toggleShare}
+            disabled={sharingPeer != null}
+            title={
+              sharingPeer != null
+                ? `${sharingPeer.displayName} está compartiendo`
+                : "Compartir pantalla"
+            }
+            className={`flex cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide disabled:cursor-not-allowed disabled:opacity-50 ${
+              sharing
+                ? "w-12 border-cyan bg-cyan/15 text-cyan hover:bg-cyan/25 sm:w-[190px]"
+                : "w-12 border-line2 text-[#b9c6d2] hover:border-cyan sm:w-[130px]"
+            }`}
+          >
+            <MonitorUp size={13} strokeWidth={2} />
+            <span className="hidden sm:inline">
+              {sharing ? "DEJAR DE COMPARTIR" : "COMPARTIR"}
+            </span>
+          </button>
+        )}
         <button
           onClick={() => setChatOpenLocal((v) => !v)}
-          className={`relative flex w-24 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan ${
+          title="Chat de la sala"
+          className={`relative flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
             chatOpen
               ? "border-cyan bg-cyan/15 text-cyan"
               : "border-line2 bg-transparent text-[#b9c6d2]"
           }`}
         >
           <MessageSquare size={13} strokeWidth={2} />
-          CHAT
+          <span className="hidden sm:inline">CHAT</span>
           {chatUnread > 0 && !chatOpen && (
             <span className="absolute -top-1.5 -right-1.5 bg-cyan px-1.5 py-px font-mono text-[9px] font-semibold text-[#04121a]">
               {chatUnread}
@@ -333,10 +362,11 @@ export default function CallRoomPage({
             leaveCall();
             router.push("/app/calls");
           }}
-          className="flex w-24 cursor-pointer items-center justify-center gap-1.5 border border-red bg-red py-3 font-mono text-[11px] tracking-wide text-white hover:bg-red-hi"
+          title="Salir de la llamada"
+          className="flex w-12 cursor-pointer items-center justify-center gap-1.5 border border-red bg-red py-3 font-mono text-[11px] tracking-wide text-white hover:bg-red-hi sm:w-24"
         >
           <PhoneOff size={13} strokeWidth={2} />
-          SALIR
+          <span className="hidden sm:inline">SALIR</span>
         </button>
       </div>
     </div>

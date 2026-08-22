@@ -47,7 +47,7 @@ export default function RepoPicker({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex items-center gap-3 border-b border-line px-6 py-4">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-4 sm:px-6">
         <span className="font-mono text-[10px] tracking-[3px] text-cyan">
           MÓDULO 04 · IDE
         </span>
@@ -73,7 +73,7 @@ export default function RepoPicker({
         </div>
       </div>
 
-      <div className="border-b border-line px-6 py-3">
+      <div className="border-b border-line px-4 py-3 sm:px-6">
         <div className="flex items-center gap-2 border border-line2 bg-field px-3 py-2">
           <Search size={13} className="text-fg3" />
           <input
@@ -85,7 +85,7 @@ export default function RepoPicker({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 py-3">
+      <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-6">
         {error && (
           <div className="border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
             {error}
@@ -124,7 +124,7 @@ export default function RepoPicker({
               <GitBranch size={11} />
               {r.default_branch}
             </span>
-            <span className="w-24 flex-none text-right font-mono text-[10px] text-fg3">
+            <span className="hidden w-24 flex-none text-right font-mono text-[10px] text-fg3 sm:block">
               {relativeTime(r.pushed_at)}
             </span>
           </button>

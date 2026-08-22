@@ -188,6 +188,24 @@ export default function PlannerPage() {
     }
   }
 
+  /** Mueve una tarea al final de otra columna; alternativa táctil al drag. */
+  async function moveTo(task: Task, status: TaskStatus) {
+    if (task.status === status) return;
+    const current = tasks ?? [];
+    const target = columnTasks(status).length;
+    setTasks(moveLocal(current, task.id, status, target));
+    try {
+      await api<Task>(`/api/tasks/${task.id}/move`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, position: target }),
+      });
+      setTaskError(null);
+    } catch (e) {
+      setTasks(current);
+      fail(e, "No se pudo mover la tarea");
+    }
+  }
+
   function overCard(
     e: DragEvent<HTMLDivElement>,
     status: TaskStatus,
@@ -223,7 +241,7 @@ export default function PlannerPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex items-center gap-4 border-b border-line px-7 py-5">
+      <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div className="min-w-0">
           <div className="text-xl font-bold">Planner</div>
           <div className="mt-0.5 font-mono text-[11px] text-fg2">
@@ -247,12 +265,14 @@ export default function PlannerPage() {
       </header>
 
       {error && (
-        <div className="mx-7 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
+        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
           ✕ {error}
         </div>
       )}
 
-      <div className="grid flex-1 grid-cols-4 gap-4 overflow-hidden p-7">
+      {/* Móvil: carrusel horizontal con snap (una columna por pantalla);
+          desktop: grid de 4 columnas como siempre. */}
+      <div className="flex flex-1 snap-x snap-mandatory gap-3 overflow-x-auto overflow-y-hidden p-4 sm:grid sm:grid-cols-4 sm:gap-4 sm:overflow-hidden sm:p-7">
         {COLUMNS.map((col) => {
           const items = columnTasks(col.status);
           const dropIndex =
@@ -269,7 +289,7 @@ export default function PlannerPage() {
                 e.preventDefault();
                 drop(col.status);
               }}
-              className={`flex min-h-0 flex-col border bg-panel/40 ${
+              className={`flex min-h-0 w-[80vw] flex-none snap-center flex-col border bg-panel/40 sm:w-auto sm:flex-initial ${
                 dropIndex !== null ? col.ring : "border-line"
               }`}
             >
@@ -330,6 +350,7 @@ export default function PlannerPage() {
                       onCancelEdit={() => setEditingId(null)}
                       onSave={(values) => saveTask(task, values)}
                       onDelete={() => deleteTask(task)}
+                      onMove={(status) => moveTo(task, status)}
                       onDragStart={() => {
                         dragIdRef.current = task.id;
                         setDraggingId(task.id);
