@@ -1,12 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Check, Mic, Palette, SunMoon, Volume2 } from "lucide-react";
+import {
+  Camera,
+  Check,
+  Mic,
+  Palette,
+  Pipette,
+  SunMoon,
+  Volume2,
+} from "lucide-react";
 import { useMediaDevices } from "@/hooks/useMediaDevices";
 import {
   ACCENTS,
   ACCENT_NAMES,
   setAccent,
+  setCustomAccent,
   setTheme,
   useAppearance,
   type ThemeMode,
@@ -255,6 +264,41 @@ export default function SettingsPage() {
                   </button>
                 );
               })}
+              {/* acento personalizado: el círculo es un input de color nativo */}
+              <label
+                title="Personalizado"
+                style={{
+                  background:
+                    appearance.accent === "custom"
+                      ? appearance.custom
+                      : "conic-gradient(#e64a4a,#e6b34a,#59c96a,#4aa8e6,#7a5ce6,#e64aa8,#e64a4a)",
+                }}
+                className={`relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full ${
+                  appearance.accent === "custom"
+                    ? "ring-2 ring-cyan/40 ring-offset-2 ring-offset-panel2"
+                    : ""
+                }`}
+              >
+                <input
+                  type="color"
+                  value={appearance.custom}
+                  onChange={(e) => setCustomAccent(e.target.value)}
+                  className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                />
+                {appearance.accent === "custom" ? (
+                  <Check
+                    size={16}
+                    strokeWidth={3}
+                    className="pointer-events-none text-white"
+                  />
+                ) : (
+                  <Pipette
+                    size={13}
+                    strokeWidth={2.5}
+                    className="pointer-events-none text-white"
+                  />
+                )}
+              </label>
             </div>
           </section>
         </div>

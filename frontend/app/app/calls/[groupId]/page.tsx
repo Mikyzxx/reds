@@ -67,6 +67,15 @@ export default function CallRoomPage({
   const [chatOpen, setChatOpenLocal] = useState(false);
   const isMobile = useIsMobile();
 
+  // al entrar a la sala el chat se abre por defecto; en móvil no (el panel
+  // cubre la llamada). En efecto y no en el useState para no romper la
+  // hidratación (el servidor no conoce el ancho de pantalla).
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 640px)").matches) {
+      setChatOpenLocal(true);
+    }
+  }, []);
+
   // getDisplayMedia no existe en iOS Safari: el botón COMPARTIR se decide en
   // cliente (en SSR navigator no existe y provocaría un hydration mismatch)
   const [canShare, setCanShare] = useState(false);

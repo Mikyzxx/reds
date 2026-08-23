@@ -170,7 +170,7 @@ export default function CalendarPage() {
           href="/app/calls"
           className="rounded-lg bg-cyan px-4 py-2 text-[13px] font-semibold text-white hover:bg-cyan-hi"
         >
-          IR A GRUPOS
+          Ir a grupos
         </Link>
       </div>
     );

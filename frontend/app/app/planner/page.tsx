@@ -222,7 +222,7 @@ export default function PlannerPage() {
   if (groups !== null && groups.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <div className="flex h-14 w-14 items-center justify-center border border-cyan/30 bg-cyan/10 text-cyan">
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-cyan/10 text-cyan">
           <SquareKanban size={26} strokeWidth={1.5} />
         </div>
         <div className="max-w-[360px] text-[13px] leading-relaxed text-fg2">
@@ -231,9 +231,9 @@ export default function PlannerPage() {
         </div>
         <Link
           href="/app/calls"
-          className="border border-cyan/40 bg-cyan/10 px-4 py-2 font-mono text-[11px] tracking-[2px] text-cyan hover:bg-cyan/20"
+          className="rounded-lg bg-cyan px-4 py-2 text-[13px] font-semibold text-white hover:bg-cyan-hi"
         >
-          IR A GRUPOS
+          Ir a grupos
         </Link>
       </div>
     );

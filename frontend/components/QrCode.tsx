@@ -43,9 +43,9 @@ export default function QrCode({
     return (
       <div
         style={{ width: size, height: size }}
-        className="flex items-center justify-center border border-line2 font-mono text-[10px] tracking-[2px] text-fg3"
+        className="flex items-center justify-center rounded-lg border border-line2 text-xs font-medium text-fg3"
       >
-        SIN QR
+        Sin QR
       </div>
     );
   }
