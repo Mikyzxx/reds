@@ -51,15 +51,15 @@
   --shadow-pop: 0 8px 24px rgba(16, 24, 40, 0.12);
 }
 
-/* Paleta oscura: misma familia que las superficies de video (#171c2b/#232c42) */
+/* Paleta oscura neutra (estilo Threads): negro casi puro y grises sin tinte */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0f141f;
-  --color-panel: #171c2b;
-  --color-panel2: #171c2b;
-  --color-field: #121724;
-  --color-line: #242c3e;
-  --color-line2: #2d374d;
+  --color-bg: #0a0a0a;
+  --color-panel: #181818;
+  --color-panel2: #181818;
+  --color-field: #101010;
+  --color-line: #2a2a2a;
+  --color-line2: #363636;
   --color-cyan: #7d92e8;
   --color-cyan-hi: #93a5ee;
   --color-red: #e05a74;
@@ -67,9 +67,9 @@
   --color-purple: #a488dd;
   --color-amber: #d9a13c;
   --color-green: #3fb27f;
-  --color-fg: #e6eaf2;
-  --color-fg2: #9aa4b5;
-  --color-fg3: #6b7488;
+  --color-fg: #f3f5f7;
+  --color-fg2: #9d9d9d;
+  --color-fg3: #6e6e6e;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-card-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
   --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
