@@ -1,0 +1,74 @@
+{
+  "name": "nexa-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "NEXA — app de escritorio",
+  "author": "NEXA",
+  "main": "main.js",
+  "scripts": {
+    "export": "node scripts/export-frontend.mjs",
+    "start": "npm run export && electron .",
+    "pack": "npm run export && electron-builder --dir",
+    "dist": "npm run export && electron-builder",
+    "dist:mac": "npm run export && electron-builder --mac",
+    "dist:win": "npm run export && electron-builder --win",
+    "dist:win:docker": "bash scripts/dist-win-docker.sh",
+    "dist:win:docker:zip": "bash scripts/dist-win-docker.sh zip",
+    "dist:linux": "npm run export && electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^43.4.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "dev.nexa.desktop",
+    "productName": "NEXA",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "picker.html",
+      "out/**/*"
+    ],
+    "protocols": [
+      {
+        "name": "NEXA",
+        "schemes": [
+          "nexa"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "hardenedRuntime": true,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "extendInfo": {
+        "NSCameraUsageDescription": "NEXA usa la cámara en las videollamadas.",
+        "NSMicrophoneUsageDescription": "NEXA usa el micrófono en las llamadas."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Network"
+    }
+  }
+}

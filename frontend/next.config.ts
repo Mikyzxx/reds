@@ -4,26 +4,39 @@ import type { NextConfig } from "next";
 // que un solo túnel (p. ej. `ngrok http 3000`) sirva la app completa.
 const BACKEND = process.env.BACKEND_URL ?? "http://127.0.0.1:8000";
 
-const nextConfig: NextConfig = {
-  experimental: {
-    // El proxy buffea el body en memoria; el default (10MB) rompería las
-    // subidas de adjuntos del chat (límite propio: 1GB).
-    proxyClientMaxBodySize: "1gb",
-  },
-  allowedDevOrigins: [
-    "*.ngrok-free.app",
-    "*.ngrok-free.dev",
-    "*.ngrok.app",
-    "*.ngrok.dev",
-    "*.ngrok.io",
-    "192.168.1.58"
-  ],
-  async rewrites() {
-    return [
-      { source: "/api/:path*", destination: `${BACKEND}/api/:path*` },
-      { source: "/ws/:path*", destination: `${BACKEND}/ws/:path*` },
-    ];
-  },
-};
+// Build para la app de escritorio (Electron): sitio estático servido desde el
+// protocolo app://, sin servidor Next y por tanto sin proxy — el cliente habla
+// directo con el backend usando NEXT_PUBLIC_API_URL.
+const DESKTOP = process.env.DESKTOP === "1";
 
-export default nextConfig;  
+const nextConfig: NextConfig = DESKTOP
+  ? {
+      output: "export",
+      // cada ruta se exporta como <ruta>/index.html; sin esto el handler del
+      // protocolo app:// no sabría qué archivo servir para /app/planner
+      trailingSlash: true,
+      images: { unoptimized: true },
+    }
+  : {
+      experimental: {
+        // El proxy buffea el body en memoria; el default (10MB) rompería las
+        // subidas de adjuntos del chat (límite propio: 1GB).
+        proxyClientMaxBodySize: "1gb",
+      },
+      allowedDevOrigins: [
+        "*.ngrok-free.app",
+        "*.ngrok-free.dev",
+        "*.ngrok.app",
+        "*.ngrok.dev",
+        "*.ngrok.io",
+        "192.168.1.58",
+      ],
+      async rewrites() {
+        return [
+          { source: "/api/:path*", destination: `${BACKEND}/api/:path*` },
+          { source: "/ws/:path*", destination: `${BACKEND}/ws/:path*` },
+        ];
+      },
+    };
+
+export default nextConfig;

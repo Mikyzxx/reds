@@ -192,7 +192,7 @@ export default function CallsPage() {
               {g.is_member ? (
                 <>
                   <button
-                    onClick={() => router.push(`/app/calls/${g.id}`)}
+                    onClick={() => router.push(`/app/calls/room?g=${g.id}`)}
                     className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-cyan px-3 py-2 text-[12px] font-semibold text-white hover:bg-cyan-hi"
                   >
                     <PhoneCall size={12} strokeWidth={2} />

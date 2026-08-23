@@ -18,6 +18,16 @@ export function assetUrl(path: string | null | undefined): string {
   return path.startsWith("/") ? `${API_URL}${path}` : path;
 }
 
+/** Origen público de la app, para enlaces pensados para compartir. En la web
+ * es el propio origen; en escritorio `window.location.origin` sería `app://…`
+ * (inservible fuera de la app), así que ahí se fija NEXT_PUBLIC_WEB_URL. */
+export const WEB_URL = process.env.NEXT_PUBLIC_WEB_URL ?? "";
+
+export function shareUrl(pathAndQuery: string): string {
+  const base = WEB_URL || window.location.origin;
+  return `${base.replace(/\/$/, "")}${pathAndQuery}`;
+}
+
 const TOKEN_KEY = "nexa_token";
 
 export function getToken(): string | null {

@@ -2,18 +2,24 @@
 
 import { MessageSquare, Mic, MicOff, PhoneOff } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallSession } from "@/contexts/CallContext";
 
 /** Pastilla flotante para volver a / colgar la llamada activa mientras se
  * navega por otra sección; se oculta en la propia sala de llamada. */
 export default function ActiveCallBar() {
   const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { activeGroupId, status, peers, micOn, toggleMic, leaveCall, unread, unreadMention } =
     useCallSession();
 
   if (activeGroupId == null) return null;
-  if (pathname === `/app/calls/${activeGroupId}`) return null;
+  // la sala se identifica con ?g=<id> (ver app/app/calls/room/page.tsx)
+  if (
+    pathname === "/app/calls/room" &&
+    searchParams.get("g") === String(activeGroupId)
+  )
+    return null;
 
   const total = peers.length + 1;
 
@@ -65,7 +71,7 @@ export default function ActiveCallBar() {
         )}
       </button>
       <Link
-        href={`/app/calls/${activeGroupId}`}
+        href={`/app/calls/room?g=${activeGroupId}`}
         className="cursor-pointer rounded-full border border-line2 px-2.5 py-1 text-[11px] font-medium text-fg2 hover:border-cyan hover:text-cyan"
       >
         Volver

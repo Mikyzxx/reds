@@ -1,0 +1,233 @@
+// Proceso principal de NEXA escritorio.
+//
+// La app es el export estático del frontend (desktop/out) servido por un
+// protocolo propio `app://nexa`. No se usa file:// a propósito: un scheme
+// registrado como `standard` + `secure` mantiene un origen real, que es lo que
+// necesitan localStorage (nexa_token/nexa_user) y el contexto seguro que exige
+// WebRTC. El backend es remoto (NEXT_PUBLIC_API_URL embebido en el build).
+const {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  ipcMain,
+  net,
+  protocol,
+  session,
+  shell,
+} = require("electron");
+const path = require("node:path");
+const fs = require("node:fs");
+const { pathToFileURL } = require("node:url");
+
+const APP_ORIGIN = "app://nexa";
+const ROOT = path.join(__dirname, "out");
+const isMac = process.platform === "darwin";
+
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: "app",
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      stream: true,
+      corsEnabled: true,
+    },
+  },
+]);
+
+/** Resuelve una ruta de la URL a un archivo dentro de out/, sin permitir
+ * salirse del directorio. Devuelve null si el destino no existe. */
+function resolveFile(pathname) {
+  const decoded = decodeURIComponent(pathname).split("?")[0];
+  const target = path.normalize(path.join(ROOT, decoded));
+  if (target !== ROOT && !target.startsWith(ROOT + path.sep)) return null;
+  if (fs.existsSync(target) && fs.statSync(target).isDirectory()) {
+    const index = path.join(target, "index.html");
+    return fs.existsSync(index) ? index : null;
+  }
+  return fs.existsSync(target) ? target : null;
+}
+
+function registerAppProtocol() {
+  protocol.handle("app", async (request) => {
+    const { pathname } = new URL(request.url);
+    // `trailingSlash: true` exporta cada ruta como <ruta>/index.html; el
+    // fallback cubre navegaciones sin barra final y rutas desconocidas.
+    const file =
+      resolveFile(pathname) ?? resolveFile(pathname.replace(/\/?$/, "/"));
+    if (!file) {
+      const res = await net.fetch(
+        pathToFileURL(path.join(ROOT, "404.html")).toString(),
+      );
+      return new Response(res.body, { status: 404, headers: res.headers });
+    }
+    return net.fetch(pathToFileURL(file).toString());
+  });
+}
+
+/** Permisos de medios: solo para nuestro propio origen. */
+function configurePermissions(ses) {
+  const ALLOWED = new Set(["media", "display-capture", "clipboard-sanitized-write"]);
+  const fromApp = (url) => {
+    try {
+      return new URL(url).origin === APP_ORIGIN;
+    } catch {
+      return false;
+    }
+  };
+
+  ses.setPermissionRequestHandler((contents, permission, callback) => {
+    callback(ALLOWED.has(permission) && fromApp(contents.getURL()));
+  });
+  ses.setPermissionCheckHandler((_contents, permission, origin) =>
+    ALLOWED.has(permission) && origin === APP_ORIGIN,
+  );
+
+  // Sin este handler getDisplayMedia falla en Electron. En macOS delegamos en
+  // el selector del sistema; en Windows/Linux se elige con una ventana propia.
+  ses.setDisplayMediaRequestHandler(
+    async (request, callback) => {
+      if (isMac) return callback({ useSystemPicker: true });
+      try {
+        const sources = await desktopCapturer.getSources({
+          types: ["screen", "window"],
+          thumbnailSize: { width: 320, height: 200 },
+        });
+        const chosen = await pickSource(sources);
+        // audio: "loopback" comparte el audio del sistema en Windows
+        callback(
+          chosen
+            ? { video: chosen, audio: process.platform === "win32" ? "loopback" : undefined }
+            : { video: undefined },
+        );
+      } catch {
+        callback({ video: undefined });
+      }
+    },
+    { useSystemPicker: isMac },
+  );
+}
+
+/** Ventana modal con las miniaturas de pantallas/ventanas disponibles. */
+function pickSource(sources) {
+  return new Promise((resolve) => {
+    const picker = new BrowserWindow({
+      width: 720,
+      height: 520,
+      resizable: false,
+      title: "Compartir pantalla",
+      webPreferences: { preload: path.join(__dirname, "preload.js") },
+    });
+
+    let settled = false;
+    const finish = (value) => {
+      if (settled) return;
+      settled = true;
+      ipcMain.removeHandler("picker:sources");
+      ipcMain.removeListener("picker:choose", onChoose);
+      resolve(value);
+      if (!picker.isDestroyed()) picker.close();
+    };
+
+    const onChoose = (_event, id) =>
+      finish(sources.find((s) => s.id === id) ?? null);
+
+    ipcMain.handle("picker:sources", () =>
+      sources.map((s) => ({
+        id: s.id,
+        name: s.name,
+        thumbnail: s.thumbnail.toDataURL(),
+      })),
+    );
+    ipcMain.on("picker:choose", onChoose);
+    picker.on("closed", () => finish(null));
+    picker.loadFile(path.join(__dirname, "picker.html"));
+  });
+}
+
+let mainWindow = null;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: "#0b0b0d",
+    titleBarStyle: isMac ? "hiddenInset" : "default",
+    webPreferences: {
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      preload: path.join(__dirname, "preload.js"),
+    },
+  });
+
+  // enlaces externos (GitHub, adjuntos…) al navegador del sistema
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
+    if (/^https?:/.test(url)) shell.openExternal(url);
+    return { action: "deny" };
+  });
+  mainWindow.webContents.on("will-navigate", (event, url) => {
+    if (!url.startsWith(APP_ORIGIN)) {
+      event.preventDefault();
+      if (/^https?:/.test(url)) shell.openExternal(url);
+    }
+  });
+
+  mainWindow.loadURL(`${APP_ORIGIN}/`);
+  return mainWindow;
+}
+
+/** Deep link `nexa://auth/app/ide?...`: el OAuth de GitHub vuelve por el
+ * navegador del sistema, que no sabe abrir app://. Traducimos la ruta y la
+ * query a la ventana principal. */
+function handleDeepLink(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return;
+  }
+  if (parsed.protocol !== "nexa:") return;
+  const target = `${APP_ORIGIN}${parsed.pathname || "/"}${parsed.search}`;
+  const win = mainWindow ?? createWindow();
+  if (win.isMinimized()) win.restore();
+  win.focus();
+  win.loadURL(target);
+}
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  app.on("second-instance", (_event, argv) => {
+    const link = argv.find((a) => a.startsWith("nexa://"));
+    if (link) handleDeepLink(link);
+    else if (mainWindow) {
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    }
+  });
+
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    handleDeepLink(url);
+  });
+
+  app.setAsDefaultProtocolClient("nexa");
+
+  app.whenReady().then(() => {
+    registerAppProtocol();
+    configurePermissions(session.defaultSession);
+    createWindow();
+
+    app.on("activate", () => {
+      if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    });
+  });
+
+  app.on("window-all-closed", () => {
+    if (!isMac) app.quit();
+  });
+}

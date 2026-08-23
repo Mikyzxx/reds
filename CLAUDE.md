@@ -33,6 +33,16 @@ npm run build    # production build
 npm run lint     # eslint
 ```
 
+### Escritorio (Electron, `desktop/`)
+
+```bash
+cd desktop
+cp .env.example .env   # NEXA_API_URL = backend ya desplegado
+npm install
+npm start              # exporta el frontend y abre la app
+npm run dist           # instalador en desktop/release/
+```
+
 There are no automated tests in this repo.
 
 `.claude/launch.json` defines preview configs: `nexa-frontend`, `nexa-backend`, `nexa-backend-sqlite`. (Note: `nexa-backend` uses a Windows `Scripts/python.exe` path; on macOS use `nexa-backend-sqlite` or run uvicorn manually.)
@@ -64,3 +74,29 @@ Two independent apps; the frontend **proxies** the backend so one origin serves 
 - Calls: `hooks/useVoiceCall.ts` holds the WebRTC/WS logic; `contexts/CallContext.tsx` mounts it at layout level so an active call survives navigation between sections (only `leaveCall()` disconnects). UI in `components/` (ParticipantTile, ShareStage, ActiveCallBar…).
 - Planner/calendar share the same per-group `tasks` data (`lib/planner.ts`, `lib/dates.ts`): kanban columns Pendiente · En progreso · En prueba · Terminado with persisted ordering; the calendar draws each task as a bar from `start_date` to `end_date` colored by its column.
 - IDE (`components/ide/`, `lib/github.ts`): Monaco editor + react-arborist file tree over the GitHub API through the backend's OAuth'd endpoints (repo picker, commit, pull-conflict handling).
+
+### Escritorio (`desktop/`)
+
+Electron empaqueta **solo el frontend**; el backend es remoto. `DESKTOP=1` en
+`frontend/next.config.ts` cambia la config a `output: "export"` + `trailingSlash`
+(sitio estático, sin el proxy `/api` · `/ws`), y `desktop/scripts/export-frontend.mjs`
+embebe `NEXT_PUBLIC_API_URL` desde `NEXA_API_URL`.
+
+`desktop/main.js` sirve ese export desde el protocolo propio **`app://nexa`**
+(registrado `standard` + `secure`: `file://` no daría origen real para
+`localStorage` ni contexto seguro para WebRTC), y aporta lo que Electron no trae
+de serie: `setPermissionRequestHandler` (mic/cámara solo para `app://nexa`) y
+`setDisplayMediaRequestHandler` — sin este último `getDisplayMedia` no funciona;
+en macOS usa el selector del sistema y en Windows/Linux `desktop/picker.html`.
+
+Consecuencias en el código compartido:
+
+- **No puede haber rutas dinámicas**: los ids no son prerenderizables, por eso la
+  sala es `app/app/calls/room/page.tsx` con `?g=<id>` y no `[groupId]`.
+- Todo componente con `useSearchParams` necesita un límite de `<Suspense>` para
+  que el export prerenderice (la sala y `ActiveCallBar` en `app/app/layout.tsx`).
+- Los enlaces para compartir usan `shareUrl()` de `lib/api.ts`
+  (`NEXT_PUBLIC_WEB_URL`), porque `window.location.origin` sería `app://nexa`.
+- El OAuth de GitHub vuelve por el deep link `nexa://auth` (`callbackOrigin()` en
+  `lib/github.ts`, `DESKTOP_ORIGIN` en `backend/app/routers/github.py`), y
+  `"app://nexa"` está en `EXTRA_ORIGINS` del CORS (`backend/app/main.py`).

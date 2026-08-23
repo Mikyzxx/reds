@@ -36,13 +36,18 @@ STATE_TTL_MINUTES = 10
 # Mismos dominios que el allow_origin_regex del CORS en main.py
 _ORIGIN_RE = re.compile(r"^https://[^/]+\.(ngrok(-free)?\.(app|dev|io)|vercel\.app)$")
 
+# La app de escritorio (Electron) se sirve desde app://nexa, que el navegador
+# del sistema no sabe abrir al volver del OAuth: manda este deep link y la app
+# lo traduce a app://nexa/app/ide (ver desktop/main.js).
+DESKTOP_ORIGIN = "nexa://auth"
+
 
 def _safe_origin(origin: str | None) -> str | None:
     """Valida el origen que manda el frontend para el redirect post-callback."""
     if not origin:
         return None
     origin = origin.rstrip("/")
-    if origin in CORS_ORIGINS or _ORIGIN_RE.match(origin):
+    if origin == DESKTOP_ORIGIN or origin in CORS_ORIGINS or _ORIGIN_RE.match(origin):
         return origin
     return None
 

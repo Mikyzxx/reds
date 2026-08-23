@@ -34,8 +34,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="NEXA API", version="0.1.0", lifespan=lifespan)
 
-# Dominio propio del despliegue (además de los orígenes configurables por env)
-EXTRA_ORIGINS = ["https://chat.noria.dev"]
+# Dominio propio del despliegue (además de los orígenes configurables por env).
+# "app://nexa" es el origen de la app de escritorio (Electron sirve el export
+# estático desde un protocolo propio); con allow_credentials no vale el regex,
+# tiene que estar listado explícitamente.
+EXTRA_ORIGINS = ["https://chat.noria.dev", "app://nexa"]
 ALLOWED_ORIGINS = list(dict.fromkeys(CORS_ORIGINS + EXTRA_ORIGINS))
 
 app.add_middleware(

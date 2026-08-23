@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import {
   CalendarDays,
   Code2,
@@ -160,7 +161,11 @@ export default function AppLayout({
           </Link>
         </nav>
 
-        <ActiveCallBar />
+        {/* ActiveCallBar lee ?g= con useSearchParams: necesita un límite de
+            Suspense para que el export estático pueda prerenderizar. */}
+        <Suspense fallback={null}>
+          <ActiveCallBar />
+        </Suspense>
       </div>
     </CallProvider>
   );

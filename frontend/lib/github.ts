@@ -65,10 +65,19 @@ export interface GhPullResult {
 
 export const ghStatus = () => api<GhStatus>("/api/github/status");
 
+/** Origen al que el backend nos devuelve tras el callback de OAuth. En la app
+ * de escritorio el origen es `app://nexa`, que el navegador del sistema no
+ * puede abrir: se usa el deep link `nexa://auth`, que Electron traduce de
+ * vuelta a app://nexa/app/ide (ver desktop/main.js). */
+function callbackOrigin(): string {
+  const origin = window.location.origin;
+  return origin.startsWith("http") ? origin : "nexa://auth";
+}
+
 export const ghConnectUrl = () =>
   api<{ authorize_url: string }>(
     // el backend firma este origen en el state para devolvernos aquí tras el callback
-    `/api/github/connect?origin=${encodeURIComponent(window.location.origin)}`,
+    `/api/github/connect?origin=${encodeURIComponent(callbackOrigin())}`,
   );
 
 export const ghDisconnect = () =>
