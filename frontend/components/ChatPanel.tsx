@@ -294,7 +294,7 @@ export default function ChatPanel({
   return (
     <div
       {...getRootProps()}
-      className="fixed inset-0 z-50 flex flex-col border border-line bg-panel2 sm:relative sm:inset-auto sm:z-auto sm:w-[300px] sm:flex-none sm:rounded-xl sm:shadow-[0_1px_2px_rgba(16,24,40,.05)]"
+      className="fixed inset-0 z-50 flex flex-col border border-line bg-panel2 sm:relative sm:inset-auto sm:z-auto sm:w-[300px] sm:flex-none sm:rounded-xl sm:shadow-(--shadow-card)"
     >
       <input {...getInputProps()} />
       {isDragActive && (

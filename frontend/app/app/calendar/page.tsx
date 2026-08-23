@@ -232,7 +232,7 @@ export default function CalendarPage() {
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col p-4 pb-0 sm:p-7 sm:pb-0">
-          <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(16,24,40,.05)]">
+          <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-line bg-panel shadow-(--shadow-card)">
             {WEEKDAYS.map((d) => (
               <div
                 key={d}

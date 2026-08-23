@@ -32,7 +32,7 @@ export default function CommitModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80">
-      <div className="w-[480px] max-w-[90vw] rounded-xl border border-line bg-panel shadow-[0_8px_24px_rgba(16,24,40,.12)]">
+      <div className="w-[480px] max-w-[90vw] rounded-xl border border-line bg-panel shadow-(--shadow-pop)">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <GitCommitHorizontal size={14} className="text-cyan" />
           <span className="text-[13px] font-semibold text-fg">

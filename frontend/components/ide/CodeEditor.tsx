@@ -4,8 +4,15 @@ import Editor, { type Monaco } from "@monaco-editor/react";
 import { FileWarning } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
+import { useAppearance } from "@/lib/theme";
 
 export const NEXA_THEME = "nexa-light";
+export const NEXA_THEME_DARK = "nexa-dark";
+
+/** Nombre del tema Monaco según el tema efectivo de la app. */
+export function monacoTheme(resolved: "light" | "dark") {
+  return resolved === "dark" ? NEXA_THEME_DARK : NEXA_THEME;
+}
 
 /** Tema + diagnósticos. Cada archivo abierto es un modelo suelto (sin tsconfig
  * ni node_modules), así que la validación semántica de TS/JS marcaría en rojo
@@ -52,6 +59,34 @@ export function defineNexaTheme(monaco: Monaco) {
       "input.background": "#ffffff",
       "scrollbarSlider.background": "#dbe0e880",
       "scrollbarSlider.hoverBackground": "#dbe0e8",
+    },
+  });
+  // Variante oscura (paleta de globals.css [data-theme="dark"]). Los colores
+  // de sintaxis no siguen el acento elegido: solo cambian con claro/oscuro.
+  monaco.editor.defineTheme(NEXA_THEME_DARK, {
+    base: "vs-dark",
+    inherit: true,
+    rules: [
+      { token: "keyword", foreground: "7d92e8" },
+      { token: "string", foreground: "3fb27f" },
+      { token: "number", foreground: "d98a2b" },
+      { token: "comment", foreground: "6b7488", fontStyle: "italic" },
+      { token: "type", foreground: "a78bfa" },
+    ],
+    colors: {
+      "editor.background": "#171c2b",
+      "editor.foreground": "#e6eaf2",
+      "editor.lineHighlightBackground": "#1c2233",
+      "editorLineNumber.foreground": "#4a536a",
+      "editorLineNumber.activeForeground": "#9aa4b5",
+      "editorCursor.foreground": "#7d92e8",
+      "editor.selectionBackground": "#7d92e833",
+      "editorIndentGuide.background1": "#242c3e",
+      "editorWidget.background": "#121724",
+      "editorWidget.border": "#2d374d",
+      "input.background": "#121724",
+      "scrollbarSlider.background": "#2d374d80",
+      "scrollbarSlider.hoverBackground": "#2d374d",
     },
   });
 }
@@ -103,7 +138,7 @@ function ImageViewer({
         className="max-h-[85%] max-w-full rounded-lg border border-line2 bg-panel2 object-contain"
         style={{
           backgroundImage:
-            "linear-gradient(45deg, #e4e8ee 25%, transparent 25%, transparent 75%, #e4e8ee 75%), linear-gradient(45deg, #e4e8ee 25%, transparent 25%, transparent 75%, #e4e8ee 75%)",
+            "linear-gradient(45deg, var(--color-line) 25%, transparent 25%, transparent 75%, var(--color-line) 75%), linear-gradient(45deg, var(--color-line) 25%, transparent 25%, transparent 75%, var(--color-line) 75%)",
           backgroundSize: "16px 16px",
           backgroundPosition: "0 0, 8px 8px",
         }}
@@ -132,6 +167,7 @@ export default function CodeEditor({
   onSave: () => void;
 }) {
   const isMobile = useIsMobile();
+  const { resolved } = useAppearance();
   // El comando Ctrl/Cmd+S de Monaco se registra una vez; refs para no re-montar
   const onSaveRef = useRef(onSave);
   useEffect(() => {
@@ -159,7 +195,7 @@ export default function CodeEditor({
     <Editor
       path={path}
       value={content}
-      theme={NEXA_THEME}
+      theme={monacoTheme(resolved)}
       beforeMount={configureMonaco}
       onMount={(editor, monaco) => {
         editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () =>

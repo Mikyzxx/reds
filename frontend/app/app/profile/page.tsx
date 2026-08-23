@@ -79,7 +79,7 @@ export default function ProfilePage() {
       <div className="flex-1 overflow-auto p-4 sm:p-7">
         <div
           {...getRootProps()}
-          className="relative flex max-w-md flex-col gap-6 rounded-xl border border-line bg-panel2 p-6 shadow-[0_1px_2px_rgba(16,24,40,.05)]"
+          className="relative flex max-w-md flex-col gap-6 rounded-xl border border-line bg-panel2 p-6 shadow-(--shadow-card)"
         >
           <input {...getInputProps()} />
           {isDragActive && (

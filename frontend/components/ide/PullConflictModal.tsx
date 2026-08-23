@@ -4,7 +4,8 @@ import { DiffEditor } from "@monaco-editor/react";
 import { GitPullRequestArrow } from "lucide-react";
 import { useState } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
-import { configureMonaco, EDITOR_OPTIONS, NEXA_THEME } from "./CodeEditor";
+import { useAppearance } from "@/lib/theme";
+import { configureMonaco, EDITOR_OPTIONS, monacoTheme } from "./CodeEditor";
 
 export interface PullConflict {
   path: string;
@@ -22,6 +23,7 @@ export default function PullConflictModal({
 }) {
   const [index, setIndex] = useState(0);
   const isMobile = useIsMobile();
+  const { resolved } = useAppearance();
   const conflict = conflicts[index];
   if (!conflict) return null;
 
@@ -32,7 +34,7 @@ export default function PullConflictModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80">
-      <div className="flex h-[85dvh] w-[95vw] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_8px_24px_rgba(16,24,40,.12)] sm:h-[80vh] sm:w-[85vw]">
+      <div className="flex h-[85dvh] w-[95vw] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-(--shadow-pop) sm:h-[80vh] sm:w-[85vw]">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <GitPullRequestArrow size={14} className="text-amber" />
           <span className="text-[13px] font-semibold text-fg">
@@ -50,7 +52,7 @@ export default function PullConflictModal({
           <DiffEditor
             original={conflict.remoteContent}
             modified={conflict.localContent}
-            theme={NEXA_THEME}
+            theme={monacoTheme(resolved)}
             beforeMount={configureMonaco}
             options={{
               ...EDITOR_OPTIONS,

@@ -18,7 +18,7 @@ export default function ActiveCallBar() {
   const total = peers.length + 1;
 
   return (
-    <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5 rounded-full border border-line bg-panel2 px-3 py-2 shadow-[0_8px_24px_rgba(16,24,40,.12)] sm:right-6 sm:bottom-6 sm:gap-3 sm:px-4 sm:py-2.5">
+    <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5 rounded-full border border-line bg-panel2 px-3 py-2 shadow-(--shadow-pop) sm:right-6 sm:bottom-6 sm:gap-3 sm:px-4 sm:py-2.5">
       <span
         className={`h-2 w-2 rounded-full ${
           status === "connected"

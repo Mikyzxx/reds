@@ -22,7 +22,7 @@ export default function ConnectGitHub({ error }: { error: string | null }) {
 
   return (
     <div className="flex h-full items-center justify-center">
-      <div className="relative rounded-xl border border-line bg-panel2 px-14 py-12 text-center shadow-[0_1px_2px_rgba(16,24,40,.05)]">
+      <div className="relative rounded-xl border border-line bg-panel2 px-14 py-12 text-center shadow-(--shadow-card)">
         <div className="mb-4 flex justify-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-full bg-cyan/10 text-cyan">
             <Github size={26} />

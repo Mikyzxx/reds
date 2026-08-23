@@ -64,7 +64,7 @@ export default function TaskCard({
 
   if (editing) {
     return (
-      <div className="rounded-lg border border-cyan/40 bg-panel2 p-3 shadow-[0_1px_2px_rgba(16,24,40,.05)]">
+      <div className="rounded-lg border border-cyan/40 bg-panel2 p-3 shadow-(--shadow-card)">
         <TaskForm
           members={members}
           initial={task}
@@ -87,7 +87,7 @@ export default function TaskCard({
       onDragEnd={onDragEnd}
       onDragOver={onDragOver}
       onDrop={onDrop}
-      className={`group relative flex cursor-grab flex-col gap-2 rounded-lg border border-line bg-panel2 p-3 shadow-[0_1px_2px_rgba(16,24,40,.05)] transition hover:border-cyan/40 active:cursor-grabbing ${
+      className={`group relative flex cursor-grab flex-col gap-2 rounded-lg border border-line bg-panel2 p-3 shadow-(--shadow-card) transition hover:border-cyan/40 active:cursor-grabbing ${
         dragging ? "opacity-40" : ""
       }`}
     >
@@ -110,7 +110,7 @@ export default function TaskCard({
               <ArrowRightLeft size={12} strokeWidth={1.75} />
             </button>
             {moveOpen && (
-              <div className="absolute top-full right-0 z-20 mt-1 flex w-40 flex-col rounded-lg border border-line2 bg-panel2 py-1 shadow-[0_8px_24px_rgba(16,24,40,.12)]">
+              <div className="absolute top-full right-0 z-20 mt-1 flex w-40 flex-col rounded-lg border border-line2 bg-panel2 py-1 shadow-(--shadow-pop)">
                 <span className="px-3 py-1 text-[10px] font-semibold text-fg3">
                   Mover a
                 </span>

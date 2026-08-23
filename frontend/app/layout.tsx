@@ -22,8 +22,15 @@ export const metadata: Metadata = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Aplica tema y acento guardados antes del primer paint (evita el flash);
+  // debe coincidir con la lógica de lib/theme.ts.
+  const themeInit = `(function(){try{var t=localStorage.getItem("nexa_theme");var d=t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;if(d)r.setAttribute("data-theme","dark");var a=localStorage.getItem("nexa_accent");if(a&&a!=="indigo")r.setAttribute("data-accent",a);}catch(e){}})()`;
+
   return (
-    <html lang="es">
+    <html lang="es" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInit }} />
+      </head>
       <body
         className={`${plex.variable} ${plexmono.variable} bg-bg font-sans text-fg antialiased`}
       >

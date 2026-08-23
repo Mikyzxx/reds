@@ -92,7 +92,7 @@ export default function ShareStage({
           e.preventDefault();
           if (sampleStats) setShowStats((v) => !v);
         }}
-        className={`flex items-center justify-center overflow-hidden rounded-xl border-2 border-cyan bg-[#171c2b] ${
+        className={`flex items-center justify-center overflow-hidden rounded-xl border-2 border-(--color-cyan-vivid) bg-[#171c2b] ${
           cssFullscreen ? "fixed inset-0 z-50" : "relative min-w-0 flex-1"
         }`}
       >
@@ -105,7 +105,7 @@ export default function ShareStage({
             </div>
           </div>
         )}
-        <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-md bg-cyan px-2 py-[3px] text-[11px] font-semibold text-white">
+        <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-md bg-(--color-cyan-vivid) px-2 py-[3px] text-[11px] font-semibold text-white">
           {ownerLabel} · PANTALLA
           {stream != null && stream.getAudioTracks().length > 0 && (
             <Volume2 size={11} strokeWidth={2.5} />
@@ -122,7 +122,7 @@ export default function ShareStage({
               }
               title={volume === 0 ? "Quitar silencio" : "Silenciar"}
               className={`cursor-pointer ${
-                volume === 0 ? "text-red-hi" : "text-cyan"
+                volume === 0 ? "text-red-hi" : "text-(--color-cyan-vivid)"
               }`}
             >
               <VolIcon size={13} strokeWidth={2} />
@@ -134,7 +134,7 @@ export default function ShareStage({
               value={Math.round(volume * 100)}
               onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
               title="Volumen del audio compartido (solo para ti)"
-              className="h-1 w-[90px] cursor-pointer accent-cyan"
+              className="h-1 w-[90px] cursor-pointer accent-(--color-cyan-vivid)"
             />
             <span className="w-7 text-right text-[10px] text-white/70">
               {Math.round(volume * 100)}%
@@ -146,7 +146,7 @@ export default function ShareStage({
           title={
             isFull ? "Salir de pantalla completa (Esc)" : "Pantalla completa"
           }
-          className="absolute right-2.5 bottom-2.5 z-10 flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0a0e18]/70 px-2.5 py-1.5 text-[11px] font-medium text-white/80 backdrop-blur-sm hover:text-cyan"
+          className="absolute right-2.5 bottom-2.5 z-10 flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0a0e18]/70 px-2.5 py-1.5 text-[11px] font-medium text-white/80 backdrop-blur-sm hover:text-(--color-cyan-vivid)"
         >
           {isFull ? (
             <Minimize size={12} strokeWidth={2} />
@@ -162,7 +162,7 @@ export default function ShareStage({
           <button
             onClick={() => setShowStats((v) => !v)}
             title="Estadísticas de conexión"
-            className="absolute top-2.5 right-2.5 z-10 cursor-pointer rounded-md bg-[#0a0e18]/70 p-1.5 text-white/80 backdrop-blur-sm hover:text-cyan sm:hidden"
+            className="absolute top-2.5 right-2.5 z-10 cursor-pointer rounded-md bg-[#0a0e18]/70 p-1.5 text-white/80 backdrop-blur-sm hover:text-(--color-cyan-vivid) sm:hidden"
           >
             <Activity size={12} strokeWidth={2} />
           </button>

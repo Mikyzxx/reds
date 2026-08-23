@@ -1,8 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, Mic, Volume2 } from "lucide-react";
+import { Camera, Check, Mic, Palette, SunMoon, Volume2 } from "lucide-react";
 import { useMediaDevices } from "@/hooks/useMediaDevices";
+import {
+  ACCENTS,
+  ACCENT_NAMES,
+  setAccent,
+  setTheme,
+  useAppearance,
+  type ThemeMode,
+} from "@/lib/theme";
 import {
   applySink,
   camConstraints,
@@ -13,6 +21,12 @@ import {
   type AvKind,
 } from "@/lib/avSettings";
 
+const THEME_MODES: { value: ThemeMode; label: string }[] = [
+  { value: "light", label: "Claro" },
+  { value: "dark", label: "Oscuro" },
+  { value: "system", label: "Sistema" },
+];
+
 const SELECT_CLS =
   "w-full cursor-pointer rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none focus:border-cyan";
 
@@ -22,6 +36,7 @@ function deviceLabel(d: MediaDeviceInfo, index: number, kind: string) {
 }
 
 export default function SettingsPage() {
+  const appearance = useAppearance();
   const { audioInputs, audioOutputs, videoInputs } = useMediaDevices();
   const [settings, setSettings] = useState(getAvSettings());
   const [micLevel, setMicLevel] = useState(0);
@@ -182,13 +197,70 @@ export default function SettingsPage() {
         <div>
           <div className="text-xl font-bold">Ajustes</div>
           <div className="mt-0.5 text-xs text-fg3">
-            Voz y video · entrada / salida
+            Apariencia · voz y video
           </div>
         </div>
       </header>
 
-      <div className="flex-1 overflow-auto p-4 sm:p-7">
-        <div className="flex max-w-md flex-col gap-7 rounded-xl border border-line bg-panel2 p-6 shadow-[0_1px_2px_rgba(16,24,40,.05)]">
+      <div className="flex flex-1 flex-col gap-5 overflow-auto p-4 sm:p-7">
+        {/* APARIENCIA: tema + color de acento (estilo Twitter) */}
+        <div className="flex max-w-md flex-col gap-7 rounded-xl border border-line bg-panel2 p-6 shadow-(--shadow-card)">
+          <section className="flex flex-col gap-2.5">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">
+              <SunMoon size={11} strokeWidth={2} className="text-cyan/60" />
+              Tema
+            </label>
+            <div className="flex gap-2">
+              {THEME_MODES.map((m) => (
+                <button
+                  key={m.value}
+                  onClick={() => setTheme(m.value)}
+                  className={`flex-1 cursor-pointer rounded-lg border px-3 py-2 text-[13px] font-medium ${
+                    appearance.mode === m.value
+                      ? "border-cyan/40 bg-cyan/10 text-cyan"
+                      : "border-line2 bg-panel text-fg2 hover:text-fg"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <section className="flex flex-col gap-2.5">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">
+              <Palette size={11} strokeWidth={2} className="text-cyan/60" />
+              Color de acento
+            </label>
+            <div className="flex flex-wrap gap-3">
+              {ACCENT_NAMES.map((name) => {
+                const def = ACCENTS[name];
+                const selected = appearance.accent === name;
+                // el swatch muestra el hex del tema efectivo, como se verá en la UI
+                const hex =
+                  appearance.resolved === "dark" ? def.dark[0] : def.light[0];
+                return (
+                  <button
+                    key={name}
+                    title={def.label}
+                    onClick={() => setAccent(name)}
+                    style={{ backgroundColor: hex }}
+                    className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full ${
+                      selected ? "ring-2 ring-cyan/40 ring-offset-2 ring-offset-panel2" : ""
+                    }`}
+                  >
+                    {selected && (
+                      <Check size={16} strokeWidth={3} className="text-white" />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        </div>
+
+        {/* VOZ Y VIDEO */}
+        <div className="flex max-w-md flex-col gap-7 rounded-xl border border-line bg-panel2 p-6 shadow-(--shadow-card)">
           {/* ENTRADA — micrófono */}
           <section className="flex flex-col gap-2.5">
             <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">

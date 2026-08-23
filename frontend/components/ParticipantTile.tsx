@@ -59,7 +59,7 @@ export default function ParticipantTile({
         setShowStats((v) => !v);
       }}
       className={`group relative flex items-center justify-center overflow-hidden rounded-xl border-2 bg-[#171c2b] ${
-        speaking ? "border-cyan" : "border-transparent"
+        speaking ? "border-(--color-cyan-vivid)" : "border-transparent"
       }`}
       style={{
         backgroundImage:
@@ -87,7 +87,7 @@ export default function ParticipantTile({
 
       <span
         className={`absolute bottom-2.5 left-3 rounded-md bg-[#0a0e18]/65 px-2 py-1 text-[11px] font-medium ${
-          speaking ? "text-cyan" : "text-white"
+          speaking ? "text-(--color-cyan-vivid)" : "text-white"
         }`}
       >
         {name}
@@ -105,9 +105,9 @@ export default function ParticipantTile({
 
       {speaking && !muted && (
         <span className="absolute top-2.5 right-3 flex h-3.5 items-end gap-[3px]">
-          <span className="animate-nexapulse h-1.5 w-[3px] bg-cyan [animation-duration:1s]" />
-          <span className="animate-nexapulse h-3 w-[3px] bg-cyan [animation-duration:.7s]" />
-          <span className="animate-nexapulse h-[9px] w-[3px] bg-cyan [animation-duration:1.3s]" />
+          <span className="animate-nexapulse h-1.5 w-[3px] bg-(--color-cyan-vivid) [animation-duration:1s]" />
+          <span className="animate-nexapulse h-3 w-[3px] bg-(--color-cyan-vivid) [animation-duration:.7s]" />
+          <span className="animate-nexapulse h-[9px] w-[3px] bg-(--color-cyan-vivid) [animation-duration:1.3s]" />
         </span>
       )}
 
@@ -116,7 +116,7 @@ export default function ParticipantTile({
         <button
           onClick={() => setShowStats((v) => !v)}
           title="Estadísticas de conexión"
-          className="absolute top-2.5 left-3 z-10 cursor-pointer rounded-md bg-[#0a0e18]/65 p-1.5 text-white/80 backdrop-blur-sm hover:text-cyan sm:hidden"
+          className="absolute top-2.5 left-3 z-10 cursor-pointer rounded-md bg-[#0a0e18]/65 p-1.5 text-white/80 backdrop-blur-sm hover:text-(--color-cyan-vivid) sm:hidden"
         >
           <Activity size={11} strokeWidth={2} />
         </button>
@@ -139,7 +139,7 @@ export default function ParticipantTile({
                 : "Silenciar (solo para ti)"
             }
             className={`cursor-pointer ${
-              volume === 0 ? "text-red-hi" : "text-cyan"
+              volume === 0 ? "text-red-hi" : "text-(--color-cyan-vivid)"
             }`}
           >
             <VolIcon size={12} strokeWidth={2} />
@@ -151,7 +151,7 @@ export default function ParticipantTile({
             value={Math.round(volume * 100)}
             onChange={(e) => onVolumeChange(Number(e.target.value) / 100)}
             title="Volumen de esta persona (solo para ti)"
-            className="h-1 w-14 cursor-pointer accent-cyan"
+            className="h-1 w-14 cursor-pointer accent-(--color-cyan-vivid)"
           />
         </div>
       )}

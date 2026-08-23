@@ -44,15 +44,11 @@ export default function RegisterPage() {
 
   return (
     <div
-      className="relative flex h-dvh w-full items-center justify-center overflow-hidden px-4"
-      style={{
-        background:
-          "radial-gradient(ellipse 55% 45% at 50% 38%,rgba(51,71,158,.05),transparent 70%),#f4f5f7",
-      }}
+      className="nexa-auth-bg relative flex h-dvh w-full items-center justify-center overflow-hidden px-4"
     >
       <form
         onSubmit={onSubmit}
-        className="relative w-full max-w-[400px] overflow-hidden rounded-xl border border-line bg-panel shadow-[0_12px_32px_rgba(16,24,40,.08),0_2px_6px_rgba(16,24,40,.04)]"
+        className="relative w-full max-w-[400px] overflow-hidden rounded-xl border border-line bg-panel shadow-(--shadow-card-lg)"
       >
         <div className="h-1 bg-cyan" />
         <div className="px-8 pt-9 pb-8 sm:px-10">

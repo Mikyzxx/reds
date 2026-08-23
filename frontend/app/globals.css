@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
-/* Tema claro "Ejecutivo": formal, índigo sobrio sobre neutros fríos.
+/* Tema "Ejecutivo": formal, acento índigo sobre neutros fríos.
  * Se conservan los nombres de token originales (cyan, panel, fg…) para no
- * tocar cada clase del código: `cyan` es ahora el color de acento (índigo). */
+ * tocar cada clase del código: `cyan` es el color de acento seleccionable.
+ * La apariencia se controla con atributos en <html> (ver lib/theme.ts):
+ *   data-theme="dark"     → paleta oscura (sin atributo = clara)
+ *   data-accent="azul|…"  → acento distinto del índigo por defecto */
 @theme {
   --color-bg: #f4f5f7;
   --color-panel: #ffffff;
@@ -12,6 +15,8 @@
   --color-line2: #dbe0e8;
   --color-cyan: #33479e; /* acento principal (índigo) */
   --color-cyan-hi: #263678; /* acento hover (más oscuro, tema claro) */
+  /* variante brillante del acento, para superficies de video siempre oscuras */
+  --color-cyan-vivid: #7d92e8;
   --color-red: #c0334f;
   --color-red-hi: #b4325a;
   --color-purple: #7a5cb8;
@@ -37,6 +42,86 @@
   }
 }
 
+/* Sombras tematizables (se consumen como shadow-(--shadow-card) etc.) */
+:root {
+  color-scheme: light;
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-card-lg: 0 12px 32px rgba(16, 24, 40, 0.08),
+    0 2px 6px rgba(16, 24, 40, 0.04);
+  --shadow-pop: 0 8px 24px rgba(16, 24, 40, 0.12);
+}
+
+/* Paleta oscura: misma familia que las superficies de video (#171c2b/#232c42) */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0f141f;
+  --color-panel: #171c2b;
+  --color-panel2: #171c2b;
+  --color-field: #121724;
+  --color-line: #242c3e;
+  --color-line2: #2d374d;
+  --color-cyan: #7d92e8;
+  --color-cyan-hi: #93a5ee;
+  --color-red: #e05a74;
+  --color-red-hi: #ec6f88;
+  --color-purple: #a488dd;
+  --color-amber: #d9a13c;
+  --color-green: #3fb27f;
+  --color-fg: #e6eaf2;
+  --color-fg2: #9aa4b5;
+  --color-fg3: #6b7488;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-card-lg: 0 12px 32px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* Acentos seleccionables (los mismos hex viven en lib/theme.ts → ACCENTS) */
+:root[data-accent="azul"] {
+  --color-cyan: #1d6fd6;
+  --color-cyan-hi: #1558b0;
+  --color-cyan-vivid: #4d9fff;
+}
+:root[data-theme="dark"][data-accent="azul"] {
+  --color-cyan: #4d9fff;
+  --color-cyan-hi: #6cb0ff;
+}
+:root[data-accent="verde"] {
+  --color-cyan: #1f8a5c;
+  --color-cyan-hi: #166b47;
+  --color-cyan-vivid: #34c98a;
+}
+:root[data-theme="dark"][data-accent="verde"] {
+  --color-cyan: #34c98a;
+  --color-cyan-hi: #52d49c;
+}
+:root[data-accent="rosa"] {
+  --color-cyan: #c22a6c;
+  --color-cyan-hi: #a02058;
+  --color-cyan-vivid: #ea5f9c;
+}
+:root[data-theme="dark"][data-accent="rosa"] {
+  --color-cyan: #ea5f9c;
+  --color-cyan-hi: #f07eaf;
+}
+:root[data-accent="purpura"] {
+  --color-cyan: #7a4fc9;
+  --color-cyan-hi: #6440a8;
+  --color-cyan-vivid: #a78bfa;
+}
+:root[data-theme="dark"][data-accent="purpura"] {
+  --color-cyan: #a78bfa;
+  --color-cyan-hi: #b9a3fb;
+}
+:root[data-accent="ambar"] {
+  --color-cyan: #b45309;
+  --color-cyan-hi: #92430a;
+  --color-cyan-vivid: #d98a2b;
+}
+:root[data-theme="dark"][data-accent="ambar"] {
+  --color-cyan: #d98a2b;
+  --color-cyan-hi: #e39d47;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-fg);
@@ -47,7 +132,7 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d3d8e0;
+  background: var(--color-line2);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-track {
@@ -63,14 +148,13 @@ body {
   }
 }
 
-/* el selector nativo de fecha debe usar la paleta clara del tema */
-input[type="date"] {
-  color-scheme: light;
-}
-
-/* rejilla de fondo sutil (login) — versión índigo muy tenue del tema claro */
-.nexa-grid-bg {
-  background-image: linear-gradient(rgba(51, 71, 158, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(51, 71, 158, 0.035) 1px, transparent 1px);
-  background-size: 48px 48px;
+/* Fondo de login/register: halo radial del acento sobre el fondo del tema */
+.nexa-auth-bg {
+  background:
+    radial-gradient(
+      ellipse 55% 45% at 50% 38%,
+      color-mix(in srgb, var(--color-cyan) 5%, transparent),
+      transparent 70%
+    ),
+    var(--color-bg);
 }

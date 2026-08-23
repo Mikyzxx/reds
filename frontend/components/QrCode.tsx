@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { useAppearance } from "@/lib/theme";
 
 /** QR generado en el navegador: la dirección nunca sale hacia un servicio de
  * terceros y la sección funciona sin conexión. */
@@ -14,23 +15,29 @@ export default function QrCode({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
+  const { resolved, accent } = useAppearance();
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let cancelled = false;
+    // colores del tema activo: módulos --color-fg sobre --color-panel2
+    const styles = getComputedStyle(document.documentElement);
     QRCode.toCanvas(canvas, value, {
       width: size,
       margin: 1,
-      // colores del tema (globals.css): --color-fg sobre --color-panel2
-      color: { dark: "#e2ebf2ff", light: "#0e131bff" },
+      color: {
+        dark: styles.getPropertyValue("--color-fg").trim() || "#1c2433",
+        light: styles.getPropertyValue("--color-panel2").trim() || "#ffffff",
+      },
     }).catch(() => {
       if (!cancelled) setFailed(true);
     });
     return () => {
       cancelled = true;
     };
-  }, [value, size]);
+    // resolved/accent solo fuerzan el redibujado cuando cambia la apariencia
+  }, [value, size, resolved, accent]);
 
   if (failed) {
     return (

@@ -44,7 +44,7 @@ export default function DonacionesPage() {
 
         <div className="grid auto-rows-min grid-cols-1 gap-4 md:grid-cols-[repeat(auto-fill,minmax(320px,1fr))]">
           {/* Binance Pay: transferencia interna, sin comisión de red */}
-          <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel2 p-4 shadow-[0_1px_2px_rgba(16,24,40,.05)] sm:p-6">
+          <div className="flex flex-col gap-4 rounded-xl border border-line bg-panel2 p-4 shadow-(--shadow-card) sm:p-6">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="h-1.5 w-1.5 flex-none rounded-full bg-cyan" />
               <span className="text-xs font-semibold text-cyan">
@@ -91,7 +91,7 @@ export default function DonacionesPage() {
           {WALLETS.map((w) => (
             <div
               key={w.id}
-              className="flex flex-col gap-4 rounded-xl border border-line bg-panel2 p-4 shadow-[0_1px_2px_rgba(16,24,40,.05)] sm:p-6"
+              className="flex flex-col gap-4 rounded-xl border border-line bg-panel2 p-4 shadow-(--shadow-card) sm:p-6"
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className={`h-1.5 w-1.5 flex-none rounded-full ${w.dot}`} />

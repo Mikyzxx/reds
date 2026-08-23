@@ -135,7 +135,7 @@ export default function CallsPage() {
         {groups?.map((g) => (
           <div
             key={g.id}
-            className="flex flex-col gap-3 rounded-xl border border-line bg-panel2 p-4 shadow-[0_1px_2px_rgba(16,24,40,.05)] transition hover:border-cyan/40"
+            className="flex flex-col gap-3 rounded-xl border border-line bg-panel2 p-4 shadow-(--shadow-card) transition hover:border-cyan/40"
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">{g.name}</span>
