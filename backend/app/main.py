@@ -4,11 +4,15 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401 — registra los modelos en Base.metadata
-from . import signaling
+from . import presence, signaling
 from .config import AVATAR_DIR, CHAT_DIR, CORS_ORIGINS, STORAGE_BACKEND
 from .database import Base, SessionLocal, engine
-from .migrate import run_light_migrations
-from .routers import auth, chat, github, groups, tasks, users
+from .migrate import (
+    backfill_invite_codes,
+    backfill_owner_roles,
+    run_light_migrations,
+)
+from .routers import auth, chat, github, groups, ice, tasks, users
 from .seed import seed
 
 
@@ -21,6 +25,8 @@ if STORAGE_BACKEND == "local":
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     run_light_migrations(engine)
+    backfill_owner_roles(engine)
+    backfill_invite_codes(engine)
     with SessionLocal() as db:
         seed(db)
     yield
@@ -45,7 +51,9 @@ app.include_router(tasks.router)
 app.include_router(chat.router)
 app.include_router(chat.files_router)
 app.include_router(users.avatars_router)
+app.include_router(ice.router)
 app.include_router(signaling.router)
+app.include_router(presence.router)
 
 
 @app.get("/api/health")

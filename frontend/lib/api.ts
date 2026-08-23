@@ -93,6 +93,21 @@ export async function api<T>(
   }
 }
 
+/** Servidores ICE (STUN + TURN con credenciales efímeras) servidos por el
+ * backend. Se cachean hasta que caduca el `ttl` para no pedirlos en cada join. */
+let iceCache: { servers: RTCIceServer[]; expiresAt: number } | null = null;
+
+export async function fetchIceServers(): Promise<RTCIceServer[]> {
+  if (iceCache && Date.now() < iceCache.expiresAt) return iceCache.servers;
+  const res = await api<{ iceServers: RTCIceServer[]; ttl: number }>(
+    "/api/ice-servers",
+  );
+  // margen de 60s para no usar una credencial que caduca a mitad de la llamada
+  const ttlMs = Math.max(0, (res.ttl ?? 3600) - 60) * 1000;
+  iceCache = { servers: res.iceServers, expiresAt: Date.now() + ttlMs };
+  return res.iceServers;
+}
+
 /** Sube un archivo con multipart/form-data; no pasa por api() porque esta
  * fuerza Content-Type: application/json (el boundary lo pone el navegador).
  * `onProgress` recibe el porcentaje de subida (0–100). */

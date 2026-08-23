@@ -65,3 +65,21 @@ ALLOWED_AVATAR_TYPES = {"image/jpeg", "image/png", "image/webp"}
 # Adjuntos del chat de sala (cualquier tipo, nombre uuid no adivinable)
 CHAT_DIR = Path(__file__).resolve().parent.parent / "uploads" / "chat"
 MAX_CHAT_FILE_BYTES = 1024 * 1024 * 1024  # 1GB
+
+# --- WebRTC ---------------------------------------------------------------
+# STUN basta en la misma LAN, pero tras NAT simétrico / CGNAT / red corporativa
+# la llamada no conecta sin un relay TURN. Si TURN_SECRET está vacío solo se
+# sirven los STUN (modo dev sin coturn), así que esto es opcional.
+STUN_URLS = [
+    u.strip()
+    for u in os.getenv("STUN_URLS", "stun:stun.l.google.com:19302").split(",")
+    if u.strip()
+]
+TURN_URLS = [u.strip() for u in os.getenv("TURN_URLS", "").split(",") if u.strip()]
+# Debe coincidir con `static-auth-secret` de coturn (use-auth-secret activado)
+TURN_SECRET = os.getenv("TURN_SECRET", "")
+TURN_TTL_SECONDS = int(os.getenv("TURN_TTL_SECONDS", "3600"))
+
+# La malla es P2P full-mesh: cada participante mantiene N-1 conexiones y sube su
+# vídeo N-1 veces, así que el ancho de banda de subida explota rápido.
+MAX_CALL_PARTICIPANTS = int(os.getenv("MAX_CALL_PARTICIPANTS", "6"))

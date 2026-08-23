@@ -8,7 +8,7 @@ App de trabajo en equipo con estética minimalista cyberpunk. **Fase 1**: login 
 |---|---|
 | Frontend | Next.js 16 · React 19 · Tailwind CSS v4 · TypeScript |
 | Backend | Python · FastAPI · SQLAlchemy · MySQL o PostgreSQL |
-| Llamadas | WebRTC mesh (P2P) · señalización por WebSocket · STUN de Google |
+| Llamadas | WebRTC mesh (P2P) · señalización por WebSocket · STUN + TURN opcional |
 
 ## Requisitos
 
@@ -68,7 +68,11 @@ ngrok http 3000
 
 Comparte la URL `https://xxxx.ngrok-free.app` — sirve la app, la API y la señalización WebRTC. No expongas el 8000 ni configures nada más.
 
-> Nota: el audio de las llamadas es P2P con STUN; entre redes muy restrictivas (NAT simétrico corporativo) puede requerir un servidor TURN (pendiente, Fase 2).
+> Nota: el audio de las llamadas es P2P. Con solo STUN, las redes muy restrictivas
+> (NAT simétrico, CGNAT, wifi corporativo) no logran conectar: configura un TURN con
+> `TURN_URLS` + `TURN_SECRET` (ver `backend/.env.example`). El backend genera las
+> credenciales por usuario y con caducidad en `GET /api/ice-servers`; si no hay TURN
+> configurado se sirve solo STUN y todo sigue funcionando en LAN.
 
 ## Estructura
 

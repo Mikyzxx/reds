@@ -1,3 +1,5 @@
+import secrets
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -58,9 +60,16 @@ def seed(db: Session) -> None:
         slug="daily-sync",
         description="Sala diaria del equipo",
         created_by=users[0].id,
+        invite_code=secrets.token_urlsafe(8)[:12],
     )
     db.add(group)
     db.flush()
     for user in users:
-        db.add(models.GroupMember(group_id=group.id, user_id=user.id))
+        db.add(
+            models.GroupMember(
+                group_id=group.id,
+                user_id=user.id,
+                role="owner" if user.id == group.created_by else "member",
+            )
+        )
     db.commit()

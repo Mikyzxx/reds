@@ -10,6 +10,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useLiveCalls } from "@/hooks/useLiveCalls";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import type { Group } from "@/lib/types";
@@ -22,6 +23,8 @@ export default function CallsPage() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const me = getStoredUser();
+  // contadores de llamada en vivo (push por WebSocket, sin sondeo)
+  const liveCalls = useLiveCalls();
 
   const load = useCallback(() => {
     api<Group[]>("/api/groups")
@@ -31,8 +34,18 @@ export default function CallsPage() {
 
   useEffect(() => {
     load();
-    const t = setInterval(load, 10_000); // refresca contadores de llamada
-    return () => clearInterval(t);
+    // Los contadores de llamada llegan por WebSocket, pero el resto (salas
+    // nuevas, altas y bajas de miembros) ya no tiene sondeo: se recarga al
+    // volver a la pestaña, que es cuando el dato desactualizado se vería.
+    const refresh = () => {
+      if (document.visibilityState === "visible") load();
+    };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, [load]);
 
   async function createGroup(e: FormEvent) {
@@ -139,10 +152,10 @@ export default function CallsPage() {
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">{g.name}</span>
-              {g.active_call_count > 0 && (
+              {(liveCalls[g.id] ?? 0) > 0 && (
                 <span className="flex items-center gap-1.5 rounded-full bg-red/10 px-2.5 py-0.5 text-[10px] font-semibold text-red-hi">
                   <span className="animate-nexapulse h-1.5 w-1.5 rounded-full bg-red" />
-                  En vivo · {g.active_call_count}
+                  En vivo · {liveCalls[g.id]}
                 </span>
               )}
               {me != null && g.created_by === me.id && (

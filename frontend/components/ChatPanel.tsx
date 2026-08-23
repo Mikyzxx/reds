@@ -7,7 +7,10 @@ import {
   FileText,
   Maximize2,
   Paperclip,
+  Pencil,
+  Reply,
   Send,
+  Trash2,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +21,7 @@ import {
   type ChatAttachment,
   type ChatMessage,
 } from "@/lib/chat";
+import type { GroupMember } from "@/lib/types";
 
 function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -214,13 +218,37 @@ function Lightbox({
 export default function ChatPanel({
   myUserId,
   messages,
+  members = [],
+  typing = [],
+  canModerate = false,
+  hasMore = false,
+  loadingMore = false,
+  onLoadOlder,
+  onTyping,
   onSend,
+  onEdit,
+  onDelete,
   onClose,
   onUpload,
 }: {
   myUserId: number;
   messages: ChatMessage[];
-  onSend: (body: string, attachment?: ChatAttachment) => Promise<void>;
+  /** miembros de la sala, para el autocompletado de menciones */
+  members?: GroupMember[];
+  typing?: { userId: number; displayName: string }[];
+  /** owner/admin pueden borrar mensajes ajenos */
+  canModerate?: boolean;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadOlder?: () => void;
+  onTyping?: () => void;
+  onSend: (
+    body: string,
+    attachment?: ChatAttachment,
+    replyToId?: number | null,
+  ) => Promise<void>;
+  onEdit?: (messageId: number, body: string) => Promise<void>;
+  onDelete?: (messageId: number) => Promise<void>;
   onClose: () => void;
   onUpload: (
     file: File,
@@ -228,6 +256,9 @@ export default function ChatPanel({
   ) => Promise<ChatAttachment>;
 }) {
   const [text, setText] = useState("");
+  const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
+  const [editing, setEditing] = useState<ChatMessage | null>(null);
+  const [mentionQuery, setMentionQuery] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [uploadPct, setUploadPct] = useState<number | null>(null);
@@ -236,10 +267,20 @@ export default function ChatPanel({
   const listRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
 
+  // alto del contenido antes de anteponer historial, para no saltar el scroll
+  const prependAnchorRef = useRef<number | null>(null);
+
   // auto-scroll al fondo solo si el usuario ya estaba abajo (no robar scroll)
   useEffect(() => {
     const el = listRef.current;
-    if (el && stickToBottomRef.current) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    // acabamos de anteponer mensajes viejos: mantener la vista donde estaba
+    if (prependAnchorRef.current != null) {
+      el.scrollTop = el.scrollHeight - prependAnchorRef.current;
+      prependAnchorRef.current = null;
+      return;
+    }
+    if (stickToBottomRef.current) el.scrollTop = el.scrollHeight;
   }, [messages.length]);
 
   const onListScroll = () => {
@@ -247,6 +288,12 @@ export default function ChatPanel({
     if (!el) return;
     stickToBottomRef.current =
       el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    // llegar arriba carga la página anterior (el backend ya paginaba, pero
+    // la interfaz nunca lo usaba: solo existían los últimos 50 mensajes)
+    if (el.scrollTop < 60 && hasMore && !loadingMore && onLoadOlder) {
+      prependAnchorRef.current = el.scrollHeight;
+      onLoadOlder();
+    }
   };
 
   const pickFile = (file: File | null) => {
@@ -270,7 +317,26 @@ export default function ChatPanel({
 
   const submit = async () => {
     const body = text.trim();
-    if ((!body && !pendingFile) || busy) return;
+    if (busy) return;
+
+    // en modo edición no hay adjuntos: solo se cambia el texto
+    if (editing) {
+      if (!body || !onEdit) return;
+      setBusy(true);
+      setError(null);
+      try {
+        await onEdit(editing.id, body);
+        setEditing(null);
+        setText("");
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "No se pudo editar");
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    if (!body && !pendingFile) return;
     setBusy(true);
     setError(null);
     try {
@@ -279,9 +345,10 @@ export default function ChatPanel({
         setUploadPct(0);
         attachment = await onUpload(pendingFile, setUploadPct);
       }
-      await onSend(body, attachment);
+      await onSend(body, attachment, replyTo?.id ?? null);
       setText("");
       setPendingFile(null);
+      setReplyTo(null);
       stickToBottomRef.current = true;
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo enviar");
@@ -289,6 +356,52 @@ export default function ChatPanel({
       setBusy(false);
       setUploadPct(null);
     }
+  };
+
+  const startEdit = (m: ChatMessage) => {
+    setEditing(m);
+    setReplyTo(null);
+    setText(m.body);
+  };
+
+  const cancelCompose = () => {
+    setEditing(null);
+    setReplyTo(null);
+    setText("");
+  };
+
+  const remove = async (m: ChatMessage) => {
+    if (!onDelete) return;
+    try {
+      await onDelete(m.id);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo borrar");
+    }
+  };
+
+  /** Detecta la @mención en curso para ofrecer el autocompletado. */
+  const onTextChange = (value: string) => {
+    setText(value);
+    onTyping?.();
+    const match = /(?:^|\s)@([\p{L}0-9_]*)$/u.exec(value);
+    setMentionQuery(match ? match[1].toLowerCase() : null);
+  };
+
+  const mentionMatches =
+    mentionQuery == null
+      ? []
+      : members
+          .filter(
+            (m) =>
+              m.id !== myUserId &&
+              (m.display_name.toLowerCase().includes(mentionQuery) ||
+                m.username.toLowerCase().includes(mentionQuery)),
+          )
+          .slice(0, 5);
+
+  const applyMention = (member: GroupMember) => {
+    setText((prev) => prev.replace(/@[\p{L}0-9_]*$/u, `@${member.username} `));
+    setMentionQuery(null);
   };
 
   return (
@@ -322,16 +435,55 @@ export default function ChatPanel({
         onScroll={onListScroll}
         className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
       >
+        {loadingMore && (
+          <div className="py-2 text-center text-[10px] text-fg3">
+            Cargando mensajes anteriores…
+          </div>
+        )}
+        {!hasMore && messages.length > 0 && (
+          <div className="py-2 text-center text-[10px] text-fg3">
+            Principio de la conversación
+          </div>
+        )}
         {messages.length === 0 && (
           <div className="py-6 text-center text-xs text-fg3">
             Sin mensajes aún
           </div>
         )}
         {messages.map((m) => {
+          // los avisos automáticos de la sala no tienen autor ni acciones
+          if (m.kind === "system") {
+            return (
+              <div
+                key={m.id}
+                className="my-2 text-center text-[10.5px] font-medium text-fg3"
+              >
+                {m.body}
+              </div>
+            );
+          }
           const mine = m.userId === myUserId;
+          const deleted = m.deletedAt != null;
           return (
-            <div key={m.id} className="mb-3">
-              <div className="mb-1 flex items-center gap-2">
+            <div key={m.id} className="group/msg relative mb-3">
+              {m.replyTo && (
+                <button
+                  onClick={() => {
+                    const el = document.getElementById(`msg-${m.replyTo!.id}`);
+                    el?.scrollIntoView({ block: "center" });
+                  }}
+                  className="mb-0.5 flex w-full cursor-pointer items-center gap-1 truncate border-l-2 border-line2 pl-2 text-left text-[10.5px] text-fg3 hover:border-cyan hover:text-fg2"
+                >
+                  <Reply size={9} strokeWidth={2} className="flex-none" />
+                  <span className="font-semibold">
+                    {m.replyTo.displayName}
+                  </span>
+                  <span className="truncate">
+                    {m.replyTo.deleted ? "mensaje eliminado" : m.replyTo.body}
+                  </span>
+                </button>
+              )}
+              <div id={`msg-${m.id}`} className="mb-1 flex items-center gap-2">
                 {m.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -351,16 +503,57 @@ export default function ChatPanel({
                 </span>
                 <span className="ml-auto flex-none text-[10px] text-fg3">
                   {formatTime(m.createdAt)}
+                  {m.editedAt && !deleted ? " · editado" : ""}
                 </span>
               </div>
-              {m.body && (
-                <div className="pl-7 text-[12.5px] leading-snug break-words text-fg">
-                  {m.body}
+
+              {deleted ? (
+                <div className="pl-7 text-[12.5px] leading-snug text-fg3 italic">
+                  Mensaje eliminado
                 </div>
+              ) : (
+                <>
+                  {m.body && (
+                    <div className="pl-7 text-[12.5px] leading-snug break-words text-fg">
+                      <Body text={m.body} />
+                    </div>
+                  )}
+                  {m.attachment && (
+                    <div className="mt-1 pl-7">
+                      <Attachment
+                        attachment={m.attachment}
+                        onPreview={setPreview}
+                      />
+                    </div>
+                  )}
+                </>
               )}
-              {m.attachment && (
-                <div className="mt-1 pl-7">
-                  <Attachment attachment={m.attachment} onPreview={setPreview} />
+
+              {!deleted && (
+                <div className="absolute top-0 right-0 hidden gap-1 rounded-md border border-line2 bg-panel px-1 py-0.5 group-hover/msg:flex">
+                  <IconAction
+                    title="Responder"
+                    onClick={() => {
+                      setEditing(null);
+                      setReplyTo(m);
+                    }}
+                  >
+                    <Reply size={11} strokeWidth={2} />
+                  </IconAction>
+                  {mine && onEdit && (
+                    <IconAction title="Editar" onClick={() => startEdit(m)}>
+                      <Pencil size={11} strokeWidth={2} />
+                    </IconAction>
+                  )}
+                  {(mine || canModerate) && onDelete && (
+                    <IconAction
+                      title="Eliminar"
+                      danger
+                      onClick={() => void remove(m)}
+                    >
+                      <Trash2 size={11} strokeWidth={2} />
+                    </IconAction>
+                  )}
                 </div>
               )}
             </div>
@@ -368,7 +561,59 @@ export default function ChatPanel({
         })}
       </div>
 
-      <div className="flex-none border-t border-line px-3 py-2.5">
+      <div className="relative flex-none border-t border-line px-3 py-2.5">
+        {typing.length > 0 && (
+          <div className="mb-1.5 truncate text-[10.5px] text-fg3 italic">
+            {typing.length === 1
+              ? `${typing[0].displayName} está escribiendo…`
+              : `${typing.length} personas están escribiendo…`}
+          </div>
+        )}
+
+        {mentionMatches.length > 0 && (
+          <div className="absolute right-3 bottom-full left-3 mb-1 overflow-hidden rounded-lg border border-line2 bg-panel2 shadow-(--shadow-pop)">
+            {mentionMatches.map((member) => (
+              <button
+                key={member.id}
+                onClick={() => applyMention(member)}
+                className="flex w-full cursor-pointer items-center gap-2 px-2.5 py-1.5 text-left hover:bg-field"
+              >
+                <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cyan/10 text-[8px] font-semibold text-cyan">
+                  {member.initials}
+                </span>
+                <span className="truncate text-[11.5px] text-fg">
+                  {member.display_name}
+                </span>
+                <span className="ml-auto flex-none text-[10px] text-fg3">
+                  @{member.username}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+
+        {(replyTo || editing) && (
+          <div className="mb-2 flex items-center gap-2 rounded-lg border border-line2 bg-field px-2 py-1.5">
+            {editing ? (
+              <Pencil size={11} className="flex-none text-cyan/70" />
+            ) : (
+              <Reply size={11} className="flex-none text-cyan/70" />
+            )}
+            <span className="min-w-0 flex-1 truncate text-[11px] text-fg2">
+              {editing
+                ? "Editando tu mensaje"
+                : `Respondiendo a ${replyTo!.displayName}`}
+            </span>
+            <button
+              onClick={cancelCompose}
+              className="cursor-pointer text-fg3 hover:text-red"
+              title="Cancelar"
+            >
+              <X size={11} />
+            </button>
+          </div>
+        )}
+
         {error && (
           <div className="mb-2 rounded-lg border border-red/30 bg-red/10 px-2.5 py-1.5 text-[11px] font-medium text-red-hi">
             ✕ {error}
@@ -411,7 +656,7 @@ export default function ChatPanel({
         <div className="flex items-center gap-1.5">
           <button
             onClick={open}
-            disabled={busy}
+            disabled={busy || editing != null}
             title="Adjuntar archivo"
             className="flex-none cursor-pointer rounded-lg border border-line2 p-2 text-fg2 hover:border-cyan hover:text-cyan disabled:opacity-40"
           >
@@ -419,20 +664,30 @@ export default function ChatPanel({
           </button>
           <input
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => onTextChange(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
+                // con el autocompletado abierto, Enter elige la primera opción
+                if (mentionMatches.length > 0) {
+                  applyMention(mentionMatches[0]);
+                  return;
+                }
                 void submit();
+              } else if (e.key === "Escape") {
+                if (mentionMatches.length > 0) setMentionQuery(null);
+                else cancelCompose();
               }
             }}
-            placeholder="Escribe un mensaje…"
+            placeholder={
+              editing ? "Edita el mensaje…" : "Escribe un mensaje…"
+            }
             className="min-w-0 flex-1 rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none placeholder:text-fg3 focus:border-cyan"
           />
           <button
             onClick={() => void submit()}
             disabled={busy || (!text.trim() && !pendingFile)}
-            title="Enviar"
+            title={editing ? "Guardar cambios" : "Enviar"}
             className="flex-none cursor-pointer rounded-lg bg-cyan p-2 text-white hover:bg-cyan-hi disabled:cursor-default disabled:bg-line disabled:text-fg3"
           >
             <Send size={13} strokeWidth={2} />
@@ -444,5 +699,51 @@ export default function ChatPanel({
         <Lightbox attachment={preview} onClose={() => setPreview(null)} />
       )}
     </div>
+  );
+}
+
+/** Botón pequeño de la barra de acciones de un mensaje. */
+function IconAction({
+  title,
+  onClick,
+  danger = false,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  danger?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`cursor-pointer p-0.5 ${
+        danger ? "text-fg3 hover:text-red-hi" : "text-fg3 hover:text-cyan"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/** Resalta las @menciones dentro del texto del mensaje. */
+function Body({ text }: { text: string }) {
+  const parts = text.split(/(@[\p{L}0-9_]+)/u);
+  return (
+    <>
+      {parts.map((part, i) =>
+        part.startsWith("@") ? (
+          <span
+            key={i}
+            className="rounded bg-cyan/12 px-0.5 font-medium text-cyan"
+          >
+            {part}
+          </span>
+        ) : (
+          <span key={i}>{part}</span>
+        ),
+      )}
+    </>
   );
 }

@@ -119,6 +119,12 @@ class GroupIn(BaseModel):
     description: str = ""
 
 
+class GroupMemberOut(UserOut):
+    """Miembro del grupo con su rol dentro de la sala."""
+
+    role: str = "member"
+
+
 class GroupOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -128,9 +134,30 @@ class GroupOut(BaseModel):
     description: str
     created_by: int
     created_at: datetime
-    members: list[UserOut] = []
+    members: list[GroupMemberOut] = []
     is_member: bool = False
     active_call_count: int = 0
+    is_private: bool = False
+    is_locked: bool = False
+    # rol de quien pide; None si no es miembro
+    my_role: str | None = None
+    # solo se revela a los administradores de la sala
+    invite_code: str | None = None
+
+
+class GroupSettingsIn(BaseModel):
+    """Ajustes de sala; los campos ausentes no se tocan."""
+
+    is_private: bool | None = None
+    is_locked: bool | None = None
+
+
+class MemberRoleIn(BaseModel):
+    role: str
+
+
+class JoinByCodeIn(BaseModel):
+    code: str = Field(min_length=1, max_length=16)
 
 
 # --- Chat de sala ---
@@ -146,6 +173,21 @@ class ChatAttachmentIn(BaseModel):
 class ChatMessageIn(BaseModel):
     body: str = Field(default="", max_length=2000)
     attachment: ChatAttachmentIn | None = None
+    reply_to_id: int | None = None
+
+
+class ChatMessageEdit(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class ChatReplyOut(BaseModel):
+    """Cita compacta del mensaje respondido."""
+
+    id: int
+    user_id: int
+    display_name: str
+    body: str
+    deleted: bool = False
 
 
 class ChatMessageOut(BaseModel):
@@ -154,11 +196,16 @@ class ChatMessageOut(BaseModel):
     id: int
     group_id: int
     user_id: int
+    kind: str = "user"
     body: str
     attachment_name: str | None = None
     attachment_url: str | None = None
     attachment_size: int | None = None
     attachment_mime: str | None = None
+    reply_to_id: int | None = None
+    reply_to: ChatReplyOut | None = None
+    edited_at: datetime | None = None
+    deleted_at: datetime | None = None
     created_at: datetime
     user: UserOut
 

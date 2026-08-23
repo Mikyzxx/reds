@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Activity, MicOff, Volume1, Volume2, VolumeX } from "lucide-react";
-import type { PeerStatsSnapshot } from "@/hooks/useVoiceCall";
+import type { CallQuality, PeerStatsSnapshot } from "@/hooks/useVoiceCall";
 import StatsOverlay from "./StatsOverlay";
 import VideoSurface from "./VideoSurface";
 import { assetUrl } from "@/lib/api";
@@ -20,6 +20,7 @@ export default function ParticipantTile({
   volume = null,
   onVolumeChange,
   sampleStats = null,
+  quality = null,
 }: {
   initials: string;
   name: string;
@@ -38,6 +39,8 @@ export default function ParticipantTile({
   /** muestreo de getStats() de esta conexión (clic derecho → overlay);
    *  null desactiva el gesto */
   sampleStats?: (() => Promise<PeerStatsSnapshot | null>) | null;
+  /** semáforo de red; null lo oculta (tile propio, o sin datos todavía) */
+  quality?: CallQuality | null;
 }) {
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [showStats, setShowStats] = useState(false);
@@ -86,14 +89,20 @@ export default function ParticipantTile({
       )}
 
       <span
-        className={`absolute bottom-2.5 left-3 rounded-md bg-[#0a0e18]/65 px-2 py-1 text-[11px] font-medium ${
+        className={`absolute bottom-2.5 left-3 flex items-center gap-1.5 rounded-md bg-[#0a0e18]/65 px-2 py-1 text-[11px] font-medium ${
           speaking ? "text-(--color-cyan-vivid)" : "text-white"
         }`}
       >
-        {name}
-        {speaking ? " · hablando" : ""}
-        {muted ? " · mic off" : ""}
-        {label ? ` ${label}` : ""}
+        {/* semáforo de red; con buena conexión no se dibuja nada */}
+        {quality && quality !== "good" && (
+          <SignalBars quality={quality} />
+        )}
+        <span>
+          {name}
+          {speaking ? " · hablando" : ""}
+          {muted ? " · mic off" : ""}
+          {label ? ` ${label}` : ""}
+        </span>
       </span>
 
       {muted && (
@@ -156,5 +165,25 @@ export default function ParticipantTile({
         </div>
       )}
     </div>
+  );
+}
+
+/** Tres barras tipo cobertura móvil: 2 encendidas en "fair", 1 en "poor". */
+function SignalBars({ quality }: { quality: CallQuality }) {
+  const lit = quality === "fair" ? 2 : 1;
+  const color = quality === "fair" ? "bg-(--color-amber)" : "bg-red-hi";
+  const heights = ["h-[5px]", "h-[8px]", "h-[11px]"];
+  return (
+    <span
+      title={quality === "poor" ? "Conexión inestable" : "Conexión con retardo"}
+      className="flex h-3 items-end gap-[2px]"
+    >
+      {heights.map((h, i) => (
+        <span
+          key={i}
+          className={`w-[3px] ${h} ${i < lit ? color : "bg-white/25"}`}
+        />
+      ))}
+    </span>
   );
 }

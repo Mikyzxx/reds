@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getToken, wsBase } from "@/lib/api";
+import { fetchIceServers, getToken, wsBase } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import {
   AV_SETTINGS_EVENT,
@@ -12,17 +12,39 @@ import {
   setJoinMuted,
 } from "@/lib/avSettings";
 import { playSound } from "@/lib/sounds";
-import {
-  fetchMessages,
-  sendMessage,
-  type ChatAttachment,
-  type ChatMessage,
-} from "@/lib/chat";
 import type { PeerInfo } from "@/lib/types";
 
-const ICE_SERVERS: RTCConfiguration = {
-  iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-};
+/** Fallback si /api/ice-servers no responde: solo STUN, o sea llamadas que
+ * funcionan en la misma LAN pero no tras NAT simétrico. Mejor eso que no
+ * poder llamar en absoluto. */
+const FALLBACK_ICE: RTCIceServer[] = [
+  { urls: "stun:stun.l.google.com:19302" },
+];
+
+/** Reintentos de reconexión del WebSocket: backoff exponencial 1s→30s. */
+const RECONNECT_BASE_MS = 1000;
+const RECONNECT_MAX_MS = 30_000;
+/** Latido hacia el servidor; el backend corta a los 45s de silencio. */
+const PING_INTERVAL_MS = 20_000;
+/** Intentos de restartIce() antes de dar la conexión con un peer por perdida. */
+const MAX_ICE_RESTARTS = 2;
+
+/** Cada cuánto se muestrea getStats() para el semáforo de calidad. */
+const QUALITY_INTERVAL_MS = 3000;
+
+export type CallQuality = "good" | "fair" | "poor";
+
+/** Semáforo a partir del RTT y de los paquetes perdidos en el último intervalo.
+ * Los umbrales son los típicos de voz: por encima de ~300ms de ida y vuelta la
+ * conversación ya se pisa, y una pérdida sostenida se oye como cortes. */
+function classifyQuality(
+  rttMs: number | null,
+  lostDelta: number,
+): CallQuality {
+  if ((rttMs != null && rttMs > 300) || lostDelta > 15) return "poor";
+  if ((rttMs != null && rttMs > 150) || lostDelta > 3) return "fair";
+  return "good";
+}
 
 /** iOS/Safari (y Chrome) no exponen `navigator.mediaDevices` fuera de un
  * contexto seguro (HTTPS o localhost): en http://<ip>:3000 desde un teléfono
@@ -32,7 +54,12 @@ function insecureMediaError(): string | null {
   return "El navegador bloquea micrófono y cámara porque la página no usa HTTPS. Abre la app desde un túnel https (p. ej. ngrok http 3000).";
 }
 
-export type CallStatus = "idle" | "connecting" | "connected" | "error";
+export type CallStatus =
+  | "idle"
+  | "connecting"
+  | "connected"
+  | "reconnecting"
+  | "error";
 
 export interface CallPeer extends PeerInfo {
   speaking: boolean;
@@ -59,6 +86,11 @@ interface PeerEntry {
   camTx: RTCRtpTransceiver;
   screenVideoTx: RTCRtpTransceiver;
   screenAudioTx: RTCRtpTransceiver;
+  /** candidatos llegados antes del setRemoteDescription; se aplican después.
+   * Sin esto se perdían en silencio y la conexión podía quedarse en "failed". */
+  pendingCandidates: RTCIceCandidateInit[];
+  /** restartIce() consumidos; a partir de MAX_ICE_RESTARTS se cierra la PC */
+  iceRestarts: number;
 }
 
 /** Muestra puntual de getStats() sobre la conexión con un participante:
@@ -124,7 +156,27 @@ export function useVoiceCall(groupId: number | null) {
   );
   const peerVolumesRef = useRef<Record<number, number>>({});
 
+  // instante (reloj local) en que empezó la llamada en curso, para el
+  // cronómetro. Se deriva de los segundos transcurridos que manda el
+  // servidor: una marca absoluta suya obligaría a que ambos relojes
+  // coincidieran y a acertar con la zona horaria.
+  const [callStartedAt, setCallStartedAt] = useState<number | null>(null);
+
+  // calidad de red por participante (userId → good | fair | poor)
+  const [peerQuality, setPeerQuality] = useState<Record<number, CallQuality>>(
+    {},
+  );
+
+  // clave estable de participantes: evita reiniciar el muestreo en cada
+  // re-render (los objetos CallPeer cambian de identidad constantemente)
+  const peerIdsKey = peers
+    .map((p) => p.userId)
+    .sort((a, b) => a - b)
+    .join(",");
+
   const wsRef = useRef<WebSocket | null>(null);
+  // se puebla desde /api/ice-servers antes de crear ninguna PeerConnection
+  const iceServersRef = useRef<RTCIceServer[]>(FALLBACK_ICE);
   const entriesRef = useRef<Map<number, PeerEntry>>(new Map());
   // un <audio> por stream (mic y audio de pantalla de un mismo peer conviven)
   const audioElsRef = useRef<Map<number, Map<string, HTMLAudioElement>>>(
@@ -150,44 +202,23 @@ export function useVoiceCall(groupId: number | null) {
   );
   const closedRef = useRef(false);
   const myIdRef = useRef<number>(getStoredUser()?.id ?? 0);
+  // Las órdenes de moderación llegan en handleMessage, que se define antes que
+  // toggleMic/toggleCam/stopShare; el ref rompe esa dependencia circular.
+  const selfActionsRef = useRef<{
+    mute: () => void;
+    camOff: () => void;
+    shareStop: () => void;
+  } | null>(null);
   // ¿llegó a establecerse la conexión? gobierna el sonido de salida al colgar
   const wasConnectedRef = useRef(false);
 
-  // chat de sala
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
-  const [chatUnread, setChatUnread] = useState(0);
-  const chatOpenRef = useRef(false);
+  // motivo del último rechazo o de la última orden recibida, para avisar en la UI
+  const [moderationNotice, setModerationNotice] = useState<string | null>(null);
 
   const send = useCallback((msg: SignalMessage) => {
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(msg));
   }, []);
-
-  /** Añade un mensaje (dedupe por id: el eco del POST puede cruzarse con el WS). */
-  const appendChatMessage = useCallback((msg: ChatMessage) => {
-    setChatMessages((prev) =>
-      prev.some((m) => m.id === msg.id) ? prev : [...prev, msg],
-    );
-    if (!chatOpenRef.current && msg.userId !== myIdRef.current) {
-      setChatUnread((n) => n + 1);
-      playSound("mensaje");
-    }
-  }, []);
-
-  /** El panel de chat avisa si está visible; abrirlo marca todo como leído. */
-  const setChatOpen = useCallback((open: boolean) => {
-    chatOpenRef.current = open;
-    if (open) setChatUnread(0);
-  }, []);
-
-  const sendChatMessage = useCallback(
-    async (body: string, attachment?: ChatAttachment) => {
-      if (groupId == null) return;
-      const msg = await sendMessage(groupId, body, attachment);
-      appendChatMessage(msg);
-    },
-    [groupId, appendChatMessage],
-  );
 
   const updatePeer = useCallback(
     (userId: number, patch: Partial<CallPeer>) => {
@@ -242,7 +273,7 @@ export function useVoiceCall(groupId: number | null) {
       const existing = entriesRef.current.get(peerId);
       if (existing) return existing;
 
-      const pc = new RTCPeerConnection(ICE_SERVERS);
+      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
 
       // Transceivers fijos: se crean una sola vez, en este orden, y nunca se
       // agregan/quitan m-lines después. Prender o apagar cámara/pantalla solo
@@ -288,6 +319,8 @@ export function useVoiceCall(groupId: number | null) {
         camTx,
         screenVideoTx,
         screenAudioTx,
+        pendingCandidates: [],
+        iceRestarts: 0,
       };
       entriesRef.current.set(peerId, entry);
       // si ya estamos compartiendo pantalla, el sender nuevo también va a 60fps
@@ -390,16 +423,51 @@ export function useVoiceCall(groupId: number | null) {
 
       pc.onconnectionstatechange = () => {
         updatePeer(peerId, { connectionState: pc.connectionState });
-        if (["failed", "closed"].includes(pc.connectionState)) {
-          pc.close();
+        if (pc.connectionState === "closed") {
           entriesRef.current.delete(peerId);
+          return;
         }
+        if (pc.connectionState !== "failed") return;
+
+        // "failed" no siempre es definitivo: un cambio de red (wifi→datos) o
+        // un candidato caducado se recuperan con un ICE restart. Solo el lado
+        // impolite renegocia, para no provocar glare.
+        if (entry.iceRestarts < MAX_ICE_RESTARTS && !entry.polite) {
+          entry.iceRestarts += 1;
+          try {
+            pc.restartIce();
+          } catch {
+            /* navegador sin restartIce: se cae al cierre en el próximo failed */
+          }
+          return;
+        }
+        // el polite espera a que el otro lado reinicie; si aun así no vuelve,
+        // se agota el margen y se cierra
+        if (entry.polite && entry.iceRestarts < MAX_ICE_RESTARTS) {
+          entry.iceRestarts += 1;
+          return;
+        }
+        pc.close();
+        entriesRef.current.delete(peerId);
       };
 
       return entry;
     },
     [attachAnalyser, boostScreenSenders, camOut, screenOut, send, updatePeer],
   );
+
+  /** Aplica los candidatos que llegaron antes de tener descripción remota. */
+  const flushCandidates = useCallback(async (entry: PeerEntry) => {
+    const queued = entry.pendingCandidates;
+    entry.pendingCandidates = [];
+    for (const candidate of queued) {
+      try {
+        await entry.pc.addIceCandidate(candidate);
+      } catch {
+        /* candidato de una negociación ya superada */
+      }
+    }
+  }, []);
 
   const asCallPeer = (info: PeerInfo): CallPeer => ({
     ...info,
@@ -415,9 +483,14 @@ export function useVoiceCall(groupId: number | null) {
           const infos = msg.peers as PeerInfo[];
           infos.forEach((p) => shareIdsRef.current.set(p.userId, p.shareStreamId));
           setPeers(infos.map(asCallPeer));
+          const elapsed = msg.elapsedSeconds as number | undefined;
+          setCallStartedAt(
+            elapsed == null ? null : Date.now() - elapsed * 1000,
+          );
           setStatus("connected");
+          // en una reconexión ya sonó al entrar: no repetirlo en cada corte
+          if (!wasConnectedRef.current) playSound("entrada");
           wasConnectedRef.current = true;
-          playSound("entrada"); // entraste a la sala
           // crear la pc (con nuestros tracks) dispara onnegotiationneeded → offer
           infos.forEach((p) => createEntry(p.userId));
           break;
@@ -501,6 +574,7 @@ export function useVoiceCall(groupId: number | null) {
             type: "offer",
             sdp: msg.sdp as string,
           });
+          await flushCandidates(entry);
           await pc.setLocalDescription();
           send({ type: "answer", target: from, sdp: pc.localDescription!.sdp });
           break;
@@ -512,29 +586,51 @@ export function useVoiceCall(groupId: number | null) {
               type: "answer",
               sdp: msg.sdp as string,
             });
+            await flushCandidates(entry);
           }
           break;
         }
         case "ice-candidate": {
           const entry = entriesRef.current.get(msg.from as number);
           if (entry && msg.candidate) {
+            const candidate = msg.candidate as RTCIceCandidateInit;
+            // sin descripción remota todavía addIceCandidate falla: encolar
+            if (!entry.pc.remoteDescription) {
+              entry.pendingCandidates.push(candidate);
+              break;
+            }
             try {
-              await entry.pc.addIceCandidate(
-                msg.candidate as RTCIceCandidateInit,
-              );
+              await entry.pc.addIceCandidate(candidate);
             } catch {
               /* candidato de una offer ignorada o tardío */
             }
           }
           break;
         }
-        case "chat-message": {
-          appendChatMessage(msg.message as ChatMessage);
+        // Órdenes de moderación: el servidor ya validó el rango de quien las
+        // manda, así que aquí se aplican de verdad sobre los propios tracks.
+        case "forced-mute": {
+          selfActionsRef.current?.mute();
+          setModerationNotice("Un moderador silenció tu micrófono");
+          break;
+        }
+        case "forced-cam-off": {
+          selfActionsRef.current?.camOff();
+          setModerationNotice("Un moderador apagó tu cámara");
+          break;
+        }
+        case "forced-share-stop": {
+          selfActionsRef.current?.shareStop();
+          setModerationNotice("Un moderador detuvo tu pantalla compartida");
+          break;
+        }
+        case "moderation-denied": {
+          setModerationNotice("No tienes permisos para hacer eso");
           break;
         }
       }
     },
-    [createEntry, send, updatePeer, appendChatMessage],
+    [createEntry, send, updatePeer, flushCandidates],
   );
 
   // conexión: micrófono + websocket
@@ -552,6 +648,107 @@ export function useVoiceCall(groupId: number | null) {
     }
 
     let ws: WebSocket | null = null;
+    let retry = 0;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    /** Cierres definitivos: reintentar no arreglaría nada. */
+    const fatalClose: Record<number, string> = {
+      4401: "Sesión expirada, vuelve a iniciar sesión",
+      4403: "No eres miembro de este grupo",
+      4409: "Entraste a esta sala desde otra pestaña",
+      4410: "Un moderador te sacó de la llamada",
+      4429: "La sala está llena",
+    };
+
+    /** Al reconectar, los peers ya nos dieron por idos y cerraron sus
+     * conexiones: hay que descartar las nuestras y renegociar desde cero con
+     * la lista de peers que llegue en el próximo mensaje "peers". */
+    const dropPeerConnections = () => {
+      entriesRef.current.forEach((e) => e.pc.close());
+      entriesRef.current.clear();
+      audioElsRef.current.forEach((els) =>
+        els.forEach((a) => {
+          a.srcObject = null;
+          a.remove();
+        }),
+      );
+      audioElsRef.current.clear();
+      shareIdsRef.current.clear();
+      // el analyser "self" sigue siendo válido: solo se van los de los peers
+      analysersRef.current.forEach((_, key) => {
+        if (key !== "self") analysersRef.current.delete(key);
+      });
+      setPeers([]);
+    };
+
+    const openSocket = () => {
+      if (cancelled || closedRef.current) return;
+      const token = getToken() ?? "";
+      ws = new WebSocket(`${wsBase()}/ws/call/${groupId}?token=${token}`);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (cancelled) return;
+        retry = 0;
+        const socket = ws;
+        // El servidor da por buenos los defaults (sin mute, sin cámara, sin
+        // compartir); hay que reafirmar el estado real, que tras una
+        // reconexión puede no ser el de entrada.
+        const micTrack = micStreamRef.current?.getAudioTracks()[0];
+        if (!micTrack || !micTrack.enabled) {
+          socket?.send(JSON.stringify({ type: "mute" }));
+        }
+        if (camStreamRef.current) socket?.send(JSON.stringify({ type: "cam-on" }));
+        if (screenStreamRef.current) {
+          socket?.send(
+            JSON.stringify({ type: "share-start", streamId: screenOut().id }),
+          );
+        }
+        // latido: el backend corta la conexión a los 45s de silencio
+        pingTimer = setInterval(() => {
+          if (socket?.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ type: "ping" }));
+          }
+        }, PING_INTERVAL_MS);
+      };
+
+      ws.onmessage = (e) => {
+        try {
+          handleMessage(JSON.parse(e.data));
+        } catch {
+          /* mensaje no-JSON, ignorar */
+        }
+      };
+
+      ws.onclose = (e) => {
+        if (pingTimer) {
+          clearInterval(pingTimer);
+          pingTimer = null;
+        }
+        if (cancelled || closedRef.current) return;
+
+        const fatal = fatalClose[e.code];
+        if (fatal) {
+          setStatus("error");
+          setError(fatal);
+          return;
+        }
+        // corte de red, backend reiniciado, timeout de latido…: reintentar
+        setStatus("reconnecting");
+        setError(null);
+        dropPeerConnections();
+        const delay = Math.min(
+          RECONNECT_BASE_MS * 2 ** retry,
+          RECONNECT_MAX_MS,
+        );
+        retry += 1;
+        reconnectTimer = setTimeout(openSocket, delay);
+      };
+
+      // onerror siempre viene seguido de onclose: la reconexión se maneja allí
+      ws.onerror = () => {};
+    };
 
     (async () => {
       setStatus("connecting");
@@ -587,55 +784,24 @@ export function useVoiceCall(groupId: number | null) {
       }
       if (cancelled) return;
 
-      const token = getToken() ?? "";
-      ws = new WebSocket(`${wsBase()}/ws/call/${groupId}?token=${token}`);
-      wsRef.current = ws;
-      ws.onopen = () => {
-        // si entramos silenciados, avisar al server para que los peers
-        // vean el badge de mute desde el principio
-        if (!cancelled && getJoinMuted()) {
-          ws?.send(JSON.stringify({ type: "mute" }));
-        }
-      };
+      // TURN con credenciales efímeras; si falla seguimos con STUN a secas
+      // (llamada posible en LAN, no tras NAT simétrico) en vez de no conectar.
+      try {
+        const servers = await fetchIceServers();
+        if (servers.length) iceServersRef.current = servers;
+      } catch {
+        iceServersRef.current = FALLBACK_ICE;
+      }
+      if (cancelled) return;
 
-      // historial del chat en paralelo a la conexión (≤50 mensajes)
-      fetchMessages(groupId)
-        .then((msgs) => {
-          if (!cancelled) setChatMessages(msgs);
-        })
-        .catch(() => {
-          /* el chat no bloquea la llamada */
-        });
-
-      ws.onmessage = (e) => {
-        try {
-          handleMessage(JSON.parse(e.data));
-        } catch {
-          /* mensaje no-JSON, ignorar */
-        }
-      };
-      ws.onclose = (e) => {
-        if (!cancelled && !closedRef.current) {
-          setStatus("error");
-          setError(
-            e.code === 4401
-              ? "Sesión expirada, vuelve a iniciar sesión"
-              : e.code === 4403
-                ? "No eres miembro de este grupo"
-                : e.code === 4409
-                  ? "Entraste a esta sala desde otra pestaña"
-                  : "Conexión con el servidor perdida",
-          );
-        }
-      };
-      ws.onerror = () => {
-        if (!cancelled && !closedRef.current) setStatus("error");
-      };
+      openSocket();
     })();
 
     return () => {
       cancelled = true;
       closedRef.current = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pingTimer) clearInterval(pingTimer);
       ws?.close();
       wsRef.current = null;
       entriesRef.current.forEach((e) => e.pc.close());
@@ -675,11 +841,9 @@ export function useVoiceCall(groupId: number | null) {
       setLocalScreenStream(null);
       setPeerVolumesState({});
       peerVolumesRef.current = {};
-      setChatMessages([]);
-      setChatUnread(0);
-      chatOpenRef.current = false;
+      setCallStartedAt(null);
     };
-  }, [groupId, attachAnalyser, handleMessage]);
+  }, [groupId, attachAnalyser, handleMessage, screenOut]);
 
   // sondeo de niveles de voz (¿quién habla?)
   useEffect(() => {
@@ -874,6 +1038,22 @@ export function useVoiceCall(groupId: number | null) {
     send({ type: "share-stop" });
   }, [send]);
 
+  // Publica en el ref lo que una orden de moderación debe ejecutar. Cada
+  // acción es idempotente: silenciar a quien ya está mudo no lo desmutea.
+  useEffect(() => {
+    selfActionsRef.current = {
+      mute: () => {
+        if (micOn) toggleMic();
+      },
+      camOff: () => {
+        if (camOn) void toggleCam();
+      },
+      shareStop: () => {
+        if (sharing) stopShare();
+      },
+    };
+  }, [micOn, camOn, sharing, toggleMic, toggleCam, stopShare]);
+
   const toggleShare = useCallback(async () => {
     if (sharing) {
       stopShare();
@@ -1049,6 +1229,72 @@ export function useVoiceCall(groupId: number | null) {
     [],
   );
 
+  // --- Moderación (solo owner/admin; el servidor revalida el rango) ---
+
+  const moderate = useCallback(
+    (action: "force-mute" | "force-cam-off" | "force-share-stop" | "kick",
+     targetUserId: number) => {
+      send({ type: action, target: targetUserId });
+    },
+    [send],
+  );
+
+  const forceMute = useCallback(
+    (userId: number) => moderate("force-mute", userId),
+    [moderate],
+  );
+  const forceCamOff = useCallback(
+    (userId: number) => moderate("force-cam-off", userId),
+    [moderate],
+  );
+  const forceShareStop = useCallback(
+    (userId: number) => moderate("force-share-stop", userId),
+    [moderate],
+  );
+  const kickFromCall = useCallback(
+    (userId: number) => moderate("kick", userId),
+    [moderate],
+  );
+  const dismissModerationNotice = useCallback(
+    () => setModerationNotice(null),
+    [],
+  );
+
+  // Semáforo de calidad por participante. Los datos ya los da samplePeerStats
+  // (RTT del candidate-pair y paquetes perdidos acumulados); aquí solo se
+  // muestrean cada QUALITY_INTERVAL_MS y se convierten en verde/ámbar/rojo.
+  useEffect(() => {
+    const peerIds = peerIdsKey ? peerIdsKey.split(",").map(Number) : [];
+    // sin peers no hay nada que medir; las entradas viejas no estorban porque
+    // el tile solo consulta la de su propio userId y tick() rehace el objeto
+    if (status !== "connected" || peerIds.length === 0) return;
+    let stop = false;
+    const lastLost = new Map<number, number>();
+
+    const tick = async () => {
+      const next: Record<number, CallQuality> = {};
+      for (const id of peerIds) {
+        const snap = await samplePeerStats(id);
+        if (stop) return;
+        if (!snap) continue;
+        const prev = lastLost.get(id);
+        const lost = snap.packetsLost ?? 0;
+        // la primera muestra no tiene delta con el que comparar
+        const lostDelta = prev == null ? 0 : Math.max(0, lost - prev);
+        lastLost.set(id, lost);
+        next[id] = classifyQuality(snap.rttMs, lostDelta);
+      }
+      if (!stop) setPeerQuality(next);
+    };
+
+    tick();
+    const timer = setInterval(tick, QUALITY_INTERVAL_MS);
+    return () => {
+      stop = true;
+      clearInterval(timer);
+    };
+  }, [status, peerIdsKey, samplePeerStats]);
+
   const sampleShareStats = useCallback(
     async (
       track: MediaStreamTrack,
@@ -1166,9 +1412,13 @@ export function useVoiceCall(groupId: number | null) {
     setShareVolume,
     peerVolumes,
     setPeerVolume,
-    chatMessages,
-    chatUnread,
-    sendChatMessage,
-    setChatOpen,
+    peerQuality,
+    forceMute,
+    forceCamOff,
+    forceShareStop,
+    kickFromCall,
+    moderationNotice,
+    dismissModerationNotice,
+    callStartedAt,
   };
 }

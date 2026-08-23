@@ -1,12 +1,14 @@
 from datetime import date, datetime
 
 from sqlalchemy import (
+    Boolean,
     Date,
     DateTime,
     ForeignKey,
     Integer,
     String,
     UniqueConstraint,
+    false,
     func,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
@@ -56,6 +58,18 @@ class Group(Base):
     slug: Mapped[str] = mapped_column(String(160), unique=True, index=True)
     description: Mapped[str] = mapped_column(String(255), default="")
     created_by: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    # privada: no aparece en el listado a quien no es miembro, y solo se entra
+    # con el código de invitación. bloqueada: nadie nuevo puede unirse.
+    is_private: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    is_locked: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default=false(), nullable=False
+    )
+    # código corto regenerable por los administradores de la sala
+    invite_code: Mapped[str | None] = mapped_column(
+        String(16), unique=True, index=True, nullable=True, default=None
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     members: Mapped[list["GroupMember"]] = relationship(
@@ -76,6 +90,10 @@ class GroupMember(Base):
     id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
     group_id: Mapped[int] = mapped_column(ForeignKey("groups_.id", ondelete="CASCADE"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # "owner" | "admin" | "member" (ver ROLE_* en routers/groups.py)
+    role: Mapped[str] = mapped_column(
+        String(16), default="member", server_default="member", nullable=False
+    )
     joined_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     group: Mapped[Group] = relationship(back_populates="members")
@@ -122,12 +140,57 @@ class ChatMessage(Base):
         ForeignKey("groups_.id", ondelete="CASCADE"), index=True
     )
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    # "user" | "system" (avisos automáticos: llamada iniciada/terminada)
+    kind: Mapped[str] = mapped_column(
+        String(8), default="user", server_default="user", nullable=False
+    )
     body: Mapped[str] = mapped_column(String(2000), default="")
     attachment_name: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     attachment_url: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     attachment_size: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
     attachment_mime: Mapped[str | None] = mapped_column(String(128), nullable=True, default=None)
+    # id del mensaje citado; sin ForeignKey porque run_light_migrations solo
+    # sabe hacer ADD COLUMN — la integridad se valida en el router
+    reply_to_id: Mapped[int | None] = mapped_column(Integer, nullable=True, default=None)
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    # borrado lógico: la fila se conserva para no romper las citas
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
     group: Mapped[Group] = relationship(back_populates="chat_messages")
+    user: Mapped[User] = relationship()
+
+
+class CallSession(Base):
+    """Una llamada, de cuando entra el primero hasta que se va el último."""
+
+    __tablename__ = "call_sessions"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    group_id: Mapped[int] = mapped_column(
+        ForeignKey("groups_.id", ondelete="CASCADE"), index=True
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+    peak_participants: Mapped[int] = mapped_column(Integer, default=1)
+
+    participants: Mapped[list["CallParticipant"]] = relationship(
+        back_populates="session", cascade="all, delete-orphan"
+    )
+
+
+class CallParticipant(Base):
+    """Paso de una persona por una llamada; puede haber varios por sesión."""
+
+    __tablename__ = "call_participants"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    session_id: Mapped[int] = mapped_column(
+        ForeignKey("call_sessions.id", ondelete="CASCADE"), index=True
+    )
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    joined_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    left_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=None)
+
+    session: Mapped[CallSession] = relationship(back_populates="participants")
     user: Mapped[User] = relationship()

@@ -9,7 +9,7 @@ import { useCallSession } from "@/contexts/CallContext";
  * navega por otra sección; se oculta en la propia sala de llamada. */
 export default function ActiveCallBar() {
   const pathname = usePathname();
-  const { activeGroupId, status, peers, micOn, toggleMic, leaveCall, chatUnread } =
+  const { activeGroupId, status, peers, micOn, toggleMic, leaveCall, unread, unreadMention } =
     useCallSession();
 
   if (activeGroupId == null) return null;
@@ -23,21 +23,34 @@ export default function ActiveCallBar() {
         className={`h-2 w-2 rounded-full ${
           status === "connected"
             ? "animate-nexapulse bg-red [animation-duration:1.6s]"
-            : "bg-fg3"
+            : status === "reconnecting"
+              ? "animate-nexapulse bg-amber [animation-duration:1s]"
+              : "bg-fg3"
         }`}
       />
       <span className="text-xs font-medium text-fg2">
-        <span className="hidden sm:inline">En llamada · </span>
-        {total}
-        <span className="hidden sm:inline">
-          {" "}
-          participante{total === 1 ? "" : "s"}
-        </span>
+        {status === "reconnecting" ? (
+          "Reconectando…"
+        ) : (
+          <>
+            <span className="hidden sm:inline">En llamada · </span>
+            {total}
+            <span className="hidden sm:inline">
+              {" "}
+              participante{total === 1 ? "" : "s"}
+            </span>
+          </>
+        )}
       </span>
-      {chatUnread > 0 && (
-        <span className="flex items-center gap-1 rounded-full bg-cyan px-1.5 py-px text-[9px] font-bold text-white">
+      {unread > 0 && (
+        <span
+          title={unreadMention ? "Te han mencionado" : undefined}
+          className={`flex items-center gap-1 rounded-full px-1.5 py-px text-[9px] font-bold text-white ${
+            unreadMention ? "animate-nexapulse bg-red" : "bg-cyan"
+          }`}
+        >
           <MessageSquare size={10} strokeWidth={2.5} />
-          {chatUnread}
+          {unread}
         </span>
       )}
       <button

@@ -9,6 +9,7 @@ import {
   MicOff,
   MonitorUp,
   PhoneOff,
+  Users,
   Video,
   VideoOff,
 } from "lucide-react";
@@ -16,13 +17,26 @@ import { useRouter } from "next/navigation";
 import ChatPanel from "@/components/ChatPanel";
 import DeviceMenuButton from "@/components/DeviceMenuButton";
 import ParticipantTile from "@/components/ParticipantTile";
+import RosterPanel from "@/components/RosterPanel";
 import ShareStage from "@/components/ShareStage";
 import { useCallSession } from "@/contexts/CallContext";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 import { api } from "@/lib/api";
 import { getStoredUser } from "@/lib/auth";
 import { uploadAttachment } from "@/lib/chat";
+import { removeMember, setMemberRole } from "@/lib/groups";
+import { canModerate } from "@/lib/groups";
 import type { Group } from "@/lib/types";
+
+/** Duración en h:mm:ss (o m:ss si no llega a la hora). */
+function formatElapsed(ms: number): string {
+  const secs = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+}
 
 export default function CallRoomPage({
   params,
@@ -56,15 +70,33 @@ export default function CallRoomPage({
     setShareVolume,
     peerVolumes,
     setPeerVolume,
+    peerQuality,
+    forceMute,
+    forceCamOff,
+    forceShareStop,
+    kickFromCall,
+    moderationNotice,
+    dismissModerationNotice,
+    callStartedAt,
     joinCall,
     leaveCall,
-    chatMessages,
-    chatUnread,
+    openRoom,
+    messages,
+    unread,
+    unreadMention,
+    typing,
+    hasMore,
+    loadingMore,
+    loadOlder,
+    setPanelOpen,
+    notifyTyping,
     sendChatMessage,
-    setChatOpen,
+    editChatMessage,
+    deleteChatMessage,
   } = useCallSession();
 
   const [chatOpen, setChatOpenLocal] = useState(false);
+  const [rosterOpen, setRosterOpen] = useState(false);
   const isMobile = useIsMobile();
 
   // al entrar a la sala el chat se abre por defecto; en móvil no (el panel
@@ -88,9 +120,9 @@ export default function CallRoomPage({
   // avisar al hook cuándo el panel está visible (gobierna los no-leídos);
   // al salir de la página el panel queda cerrado para que cuente de nuevo
   useEffect(() => {
-    setChatOpen(chatOpen);
-    return () => setChatOpen(false);
-  }, [chatOpen, setChatOpen]);
+    setPanelOpen(chatOpen);
+    return () => setPanelOpen(false);
+  }, [chatOpen, setPanelOpen]);
 
   // conecta al entrar a la sala; si ya estábamos conectados a este mismo
   // grupo (volviendo de otra sección) es un no-op, no reconecta
@@ -98,11 +130,55 @@ export default function CallRoomPage({
     joinCall(id);
   }, [id, joinCall]);
 
+  // el canal de sala sigue a la página; si además hay llamada activa, el
+  // contexto lo ancla a ella y esto es un no-op
+  useEffect(() => {
+    openRoom(id);
+    return () => openRoom(null);
+  }, [id, openRoom]);
+
   useEffect(() => {
     api<Group[]>("/api/groups")
       .then((gs) => setGroup(gs.find((g) => g.id === id) ?? null))
       .catch(() => {});
   }, [id]);
+
+  // Cronómetro de la llamada. Todo el trabajo ocurre dentro del temporizador:
+  // ni se lee el reloj al renderizar ni se toca el estado en el cuerpo del
+  // efecto, que es lo que el compilador de React no admite. El precio es que
+  // la duración aparece un segundo tarde, y no se ve.
+  const [elapsedTick, setElapsedTick] = useState<string | null>(null);
+  const running = callStartedAt != null && status === "connected";
+  useEffect(() => {
+    if (!running || callStartedAt == null) return;
+    const timer = setInterval(
+      () => setElapsedTick(formatElapsed(Date.now() - callStartedAt)),
+      1000,
+    );
+    return () => clearInterval(timer);
+  }, [running, callStartedAt]);
+
+  // al colgar, el último valor calculado deja de mostrarse
+  const elapsed = running ? elapsedTick : null;
+
+  const myRole = group?.my_role ?? null;
+  const iModerate = canModerate(myRole);
+
+  // Las acciones que cambian la membresía van por REST y devuelven el grupo
+  // actualizado; las de la llamada (silenciar, sacar) van por el WebSocket.
+  const changeRole = useCallback(
+    async (userId: number, role: "admin" | "member") => {
+      setGroup(await setMemberRole(id, userId, role));
+    },
+    [id],
+  );
+
+  const expelFromGroup = useCallback(
+    async (userId: number) => {
+      setGroup(await removeMember(id, userId));
+    },
+    [id],
+  );
 
   const total = peers.length + 1;
   // En móvil los tiles van en 1–2 columnas; en desktop hasta 3
@@ -200,6 +276,7 @@ export default function CallRoomPage({
             volume={peerVolumes[p.userId] ?? 1}
             onVolumeChange={(v) => setPeerVolume(p.userId, v)}
             sampleStats={() => samplePeerStatsRef.current(p.userId)}
+            quality={peerQuality[p.userId] ?? null}
           />
         );
       })}
@@ -213,7 +290,9 @@ export default function CallRoomPage({
           className={`h-2 w-2 rounded-full ${
             status === "connected"
               ? "animate-nexapulse bg-red [animation-duration:1.6s]"
-              : "bg-fg3"
+              : status === "reconnecting"
+                ? "animate-nexapulse bg-amber [animation-duration:1s]"
+                : "bg-fg3"
           }`}
         />
         <span className="text-base font-bold">
@@ -221,8 +300,11 @@ export default function CallRoomPage({
         </span>
         <span className="text-xs font-medium text-fg2">
           {status === "connecting" && "Conectando…"}
+          {status === "reconnecting" && "Reconectando…"}
           {status === "connected" &&
-            `En vivo · ${total} participante${total === 1 ? "" : "s"}`}
+            `En vivo · ${total} participante${total === 1 ? "" : "s"}${
+              elapsed ? ` · ${elapsed}` : ""
+            }`}
           {status === "error" && "Desconectado"}
         </span>
         <button
@@ -243,6 +325,19 @@ export default function CallRoomPage({
       {error && (
         <div className="mb-3 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi">
           {error}
+        </div>
+      )}
+
+      {moderationNotice && (
+        <div className="mb-3 flex items-center gap-2 rounded-lg border border-(--color-amber)/30 bg-(--color-amber)/10 px-3.5 py-2.5 text-xs font-medium text-(--color-amber)">
+          {moderationNotice}
+          <button
+            onClick={dismissModerationNotice}
+            className="ml-auto cursor-pointer opacity-70 hover:opacity-100"
+            title="Descartar"
+          >
+            ✕
+          </button>
         </div>
       )}
 
@@ -279,11 +374,46 @@ export default function CallRoomPage({
             </div>
           )}
         </div>
+        {rosterOpen && (
+          <RosterPanel
+            peers={peers}
+            members={group?.members ?? []}
+            self={{
+              userId: me?.id ?? 0,
+              displayName: me ? `${me.display_name} (tú)` : "Tú",
+              initials: me?.initials ?? "",
+              avatarUrl: me?.avatar_url ?? null,
+              muted: !micOn,
+              camOn,
+              sharing,
+              speaking: selfSpeaking,
+            }}
+            myRole={myRole}
+            peerVolumes={peerVolumes}
+            onVolumeChange={setPeerVolume}
+            onForceMute={forceMute}
+            onForceCamOff={forceCamOff}
+            onForceShareStop={forceShareStop}
+            onKick={kickFromCall}
+            onSetRole={changeRole}
+            onRemoveFromGroup={expelFromGroup}
+            onClose={() => setRosterOpen(false)}
+          />
+        )}
         {chatOpen && (
           <ChatPanel
             myUserId={me?.id ?? 0}
-            messages={chatMessages}
+            messages={messages}
+            members={group?.members ?? []}
+            typing={typing}
+            canModerate={iModerate}
+            hasMore={hasMore}
+            loadingMore={loadingMore}
+            onLoadOlder={loadOlder}
+            onTyping={notifyTyping}
             onSend={sendChatMessage}
+            onEdit={editChatMessage}
+            onDelete={deleteChatMessage}
             onClose={() => setChatOpenLocal(false)}
             onUpload={(file, onProgress) =>
               uploadAttachment(id, file, onProgress)
@@ -359,6 +489,24 @@ export default function CallRoomPage({
           </button>
         )}
         <button
+          onClick={() => setRosterOpen((v) => !v)}
+          title="Participantes"
+          className={`relative flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-3 text-xs font-semibold hover:border-cyan sm:w-24 ${
+            rosterOpen
+              ? "border-cyan/30 bg-cyan/10 text-cyan"
+              : "border-line2 bg-panel text-fg"
+          }`}
+        >
+          <Users size={13} strokeWidth={2} />
+          <span className="hidden sm:inline">Gente</span>
+          {iModerate && (
+            <span
+              title="Puedes moderar esta sala"
+              className="absolute -top-1 -right-1 h-1.5 w-1.5 rounded-full bg-(--color-amber)"
+            />
+          )}
+        </button>
+        <button
           onClick={() => setChatOpenLocal((v) => !v)}
           title="Chat de la sala"
           className={`relative flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-3 text-xs font-semibold hover:border-cyan sm:w-24 ${
@@ -369,9 +517,14 @@ export default function CallRoomPage({
         >
           <MessageSquare size={13} strokeWidth={2} />
           <span className="hidden sm:inline">Chat</span>
-          {chatUnread > 0 && !chatOpen && (
-            <span className="absolute -top-1.5 -right-1.5 rounded-full bg-cyan px-1.5 py-px text-[9px] font-bold text-white">
-              {chatUnread}
+          {unread > 0 && !chatOpen && (
+            <span
+              title={unreadMention ? "Te han mencionado" : undefined}
+              className={`absolute -top-1.5 -right-1.5 rounded-full px-1.5 py-px text-[9px] font-bold text-white ${
+                unreadMention ? "animate-nexapulse bg-red" : "bg-cyan"
+              }`}
+            >
+              {unreadMention ? `@${unread}` : unread}
             </span>
           )}
         </button>

@@ -1,11 +1,14 @@
 """Chat de sala: historial persistente por grupo + adjuntos.
 
 El envío es por REST (persistencia y validación); el tiempo real sale del
-mismo POST vía el RoomManager del WebSocket de señalización.
+mismo POST por el canal de sala (`presence.py`), que no depende de estar en
+la llamada — antes viajaba por el WebSocket de señalización y quien no
+llamaba no recibía nada en vivo.
 """
 
 import re
 import uuid
+from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from sqlalchemy import select
@@ -16,7 +19,7 @@ from ..auth import get_current_user
 from ..config import MAX_CHAT_FILE_BYTES
 from ..database import get_db
 from ..storage import storage
-from ..signaling import _broadcast
+from ..presence import broadcast_room
 
 router = APIRouter(prefix="/api/groups", tags=["chat"])
 
@@ -42,6 +45,89 @@ def _require_member(db: Session, group_id: int, user: models.User) -> models.Gro
     return group
 
 
+def _reply_stub(db: Session, reply_to_id: int | None, group_id: int):
+    """Cita del mensaje respondido, recortada; None si no existe o es de otra sala."""
+    if reply_to_id is None:
+        return None
+    quoted = db.get(models.ChatMessage, reply_to_id)
+    if quoted is None or quoted.group_id != group_id:
+        return None
+    return schemas.ChatReplyOut(
+        id=quoted.id,
+        user_id=quoted.user_id,
+        display_name=quoted.user.display_name,
+        body="" if quoted.deleted_at else quoted.body[:160],
+        deleted=quoted.deleted_at is not None,
+    )
+
+
+def _prepare(
+    db: Session, rows: list[models.ChatMessage]
+) -> list[schemas.ChatMessageOut]:
+    """Convierte filas en la salida REST.
+
+    Construye objetos nuevos en vez de tocar los del ORM: los borrados salen
+    sin cuerpo ni adjunto (la fila se conserva para no romper las citas), y
+    mutar el modelo para eso arriesgaría que un autoflush escribiera el
+    vaciado en la base de datos.
+    """
+    out: list[schemas.ChatMessageOut] = []
+    for row in rows:
+        deleted = row.deleted_at is not None
+        out.append(
+            schemas.ChatMessageOut(
+                id=row.id,
+                group_id=row.group_id,
+                user_id=row.user_id,
+                kind=row.kind,
+                body="" if deleted else row.body,
+                attachment_name=None if deleted else row.attachment_name,
+                attachment_url=None if deleted else row.attachment_url,
+                attachment_size=None if deleted else row.attachment_size,
+                attachment_mime=None if deleted else row.attachment_mime,
+                reply_to_id=row.reply_to_id,
+                reply_to=_reply_stub(db, row.reply_to_id, row.group_id),
+                edited_at=row.edited_at,
+                deleted_at=row.deleted_at,
+                created_at=row.created_at,
+                user=schemas.UserOut.model_validate(row.user),
+            )
+        )
+    return out
+
+
+def _payload(msg: models.ChatMessage, user: models.User | None) -> dict:
+    """Mismo shape camelCase que consume el frontend por WebSocket."""
+    return {
+        "id": msg.id,
+        "groupId": msg.group_id,
+        "userId": msg.user_id,
+        "kind": msg.kind,
+        "displayName": user.display_name if user else "",
+        "initials": user.initials if user else "",
+        "avatarUrl": user.avatar_url if user else None,
+        "body": "" if msg.deleted_at else msg.body,
+        "attachment": (
+            {
+                "name": msg.attachment_name,
+                "url": msg.attachment_url,
+                "size": msg.attachment_size,
+                "mime": msg.attachment_mime,
+            }
+            if msg.attachment_url and not msg.deleted_at
+            else None
+        ),
+        "replyToId": msg.reply_to_id,
+        "editedAt": msg.edited_at.isoformat() if msg.edited_at else None,
+        "deletedAt": msg.deleted_at.isoformat() if msg.deleted_at else None,
+        "createdAt": msg.created_at.isoformat(),
+    }
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
 @router.get("/{group_id}/messages", response_model=list[schemas.ChatMessageOut])
 def list_messages(
     group_id: int,
@@ -58,10 +144,13 @@ def list_messages(
     )
     if before_id is not None:
         query = query.where(models.ChatMessage.id < before_id)
-    rows = db.scalars(
-        query.order_by(models.ChatMessage.id.desc()).limit(min(max(limit, 1), 100))
-    ).all()
-    return list(reversed(rows))
+    rows = list(
+        db.scalars(
+            query.order_by(models.ChatMessage.id.desc()).limit(min(max(limit, 1), 100))
+        ).all()
+    )
+    rows.reverse()
+    return _prepare(db, rows)
 
 
 @router.post(
@@ -92,10 +181,18 @@ async def create_message(
         ):
             raise HTTPException(status_code=422, detail="Adjunto inválido")
 
+    # responder a un mensaje de otra sala (o inexistente) no tiene sentido
+    reply_to_id = body.reply_to_id
+    if reply_to_id is not None:
+        quoted = db.get(models.ChatMessage, reply_to_id)
+        if quoted is None or quoted.group_id != group_id:
+            raise HTTPException(status_code=422, detail="Mensaje citado no válido")
+
     msg = models.ChatMessage(
         group_id=group_id,
         user_id=current.id,
         body=text,
+        reply_to_id=reply_to_id,
         attachment_name=attachment.name if attachment else None,
         attachment_url=attachment.url if attachment else None,
         attachment_size=attachment.size if attachment else None,
@@ -105,34 +202,93 @@ async def create_message(
     db.commit()
     db.refresh(msg)
 
-    await _broadcast(
+    await broadcast_room(
         group_id,
-        {
-            "type": "chat-message",
-            "message": {
-                "id": msg.id,
-                "groupId": group_id,
-                "userId": current.id,
-                "displayName": current.display_name,
-                "initials": current.initials,
-                "avatarUrl": current.avatar_url,
-                "body": msg.body,
-                "attachment": (
-                    {
-                        "name": msg.attachment_name,
-                        "url": msg.attachment_url,
-                        "size": msg.attachment_size,
-                        "mime": msg.attachment_mime,
-                    }
-                    if msg.attachment_url
-                    else None
-                ),
-                "createdAt": msg.created_at.isoformat(),
-            },
-        },
+        {"type": "chat-message", "message": _payload(msg, current)},
         exclude=current.id,
     )
-    return msg
+    return _prepare(db, [msg])[0]
+
+
+@router.patch(
+    "/{group_id}/messages/{message_id}", response_model=schemas.ChatMessageOut
+)
+async def edit_message(
+    group_id: int,
+    message_id: int,
+    body: schemas.ChatMessageEdit,
+    current: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Editar el texto. Solo el autor, y solo si el mensaje sigue vivo."""
+    _require_member(db, group_id, current)
+    msg = db.get(models.ChatMessage, message_id)
+    if msg is None or msg.group_id != group_id:
+        raise HTTPException(status_code=404, detail="Mensaje no encontrado")
+    if msg.user_id != current.id or msg.kind != "user":
+        raise HTTPException(status_code=403, detail="Solo puedes editar tus mensajes")
+    if msg.deleted_at is not None:
+        raise HTTPException(status_code=409, detail="El mensaje está eliminado")
+
+    text = body.body.strip()
+    if not text:
+        raise HTTPException(status_code=422, detail="Mensaje vacío")
+
+    msg.body = text
+    msg.edited_at = _now()
+    db.commit()
+    db.refresh(msg)
+
+    await broadcast_room(
+        group_id,
+        {"type": "chat-updated", "message": _payload(msg, current)},
+        exclude=current.id,
+    )
+    return _prepare(db, [msg])[0]
+
+
+@router.delete(
+    "/{group_id}/messages/{message_id}", response_model=schemas.ChatMessageOut
+)
+async def delete_message(
+    group_id: int,
+    message_id: int,
+    current: models.User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Borrado lógico: el autor, o quien modera la sala.
+
+    La fila se conserva para que las citas de otros mensajes no queden rotas;
+    el cuerpo y el adjunto dejan de servirse (ver `_payload`).
+    """
+    _require_member(db, group_id, current)
+    msg = db.get(models.ChatMessage, message_id)
+    if msg is None or msg.group_id != group_id:
+        raise HTTPException(status_code=404, detail="Mensaje no encontrado")
+
+    if msg.user_id != current.id:
+        membership = db.scalar(
+            select(models.GroupMember).where(
+                models.GroupMember.group_id == group_id,
+                models.GroupMember.user_id == current.id,
+            )
+        )
+        if membership is None or membership.role not in ("owner", "admin"):
+            raise HTTPException(
+                status_code=403, detail="Solo puedes borrar tus mensajes"
+            )
+
+    if msg.deleted_at is None:
+        msg.deleted_at = _now()
+        db.commit()
+        db.refresh(msg)
+
+    await broadcast_room(
+        group_id,
+        {"type": "chat-deleted", "message": _payload(msg, msg.user)},
+        exclude=current.id,
+    )
+    return _prepare(db, [msg])[0]
 
 
 @router.post("/{group_id}/attachments", response_model=schemas.ChatUploadOut)
