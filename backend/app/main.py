@@ -34,10 +34,15 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="NEXA API", version="0.1.0", lifespan=lifespan)
 
+# Dominio propio del despliegue (además de los orígenes configurables por env)
+EXTRA_ORIGINS = ["https://chat.noria.dev"]
+ALLOWED_ORIGINS = list(dict.fromkeys(CORS_ORIGINS + EXTRA_ORIGINS))
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=CORS_ORIGINS,
-    allow_origin_regex=r"https://.*\.(ngrok(-free)?\.(app|dev|io)|vercel\.app)",
+    allow_origins=ALLOWED_ORIGINS,
+    # subdominios de noria.dev, túneles ngrok y previews de Vercel
+    allow_origin_regex=r"https://([a-z0-9-]+\.)*noria\.dev|https://.*\.(ngrok(-free)?\.(app|dev|io)|vercel\.app)",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
