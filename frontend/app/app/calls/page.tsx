@@ -73,7 +73,7 @@ export default function CallsPage() {
       <header className="flex items-center gap-4 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div>
           <div className="text-xl font-bold">Salas de llamada</div>
-          <div className="mt-0.5 font-mono text-[11px] text-fg2">
+          <div className="mt-0.5 text-xs text-fg3">
             {groups
               ? `${groups.length} grupos · voz por WebRTC`
               : "cargando…"}
@@ -81,10 +81,10 @@ export default function CallsPage() {
         </div>
         <button
           onClick={() => setCreating((v) => !v)}
-          className="ml-auto flex cursor-pointer items-center gap-1.5 bg-cyan px-4 py-[9px] font-mono text-[11px] font-semibold tracking-wide text-[#04121a] hover:bg-cyan-hi"
+          className="ml-auto flex cursor-pointer items-center gap-1.5 rounded-lg bg-cyan px-4 py-[9px] text-[13px] font-semibold text-white hover:bg-cyan-hi"
         >
           <Plus size={13} strokeWidth={2.5} />
-          GRUPO
+          Nuevo grupo
         </button>
       </header>
 
@@ -94,40 +94,40 @@ export default function CallsPage() {
           className="flex flex-col gap-3 border-b border-line bg-panel px-4 py-4 sm:flex-row sm:items-end sm:px-7"
         >
           <div className="flex flex-1 flex-col gap-1.5">
-            <label className="font-mono text-[10px] tracking-[2px] text-fg2">
-              NOMBRE
+            <label className="text-xs font-semibold text-fg2">
+              Nombre
             </label>
             <input
               autoFocus
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="p. ej. daily-sync"
-              className="border border-line2 bg-field px-3 py-2.5 font-mono text-[13px] text-fg outline-none focus:border-cyan/50"
+              className="rounded-lg border border-line2 bg-field px-3 py-2.5 text-[13px] text-fg outline-none focus:border-cyan"
             />
           </div>
           <div className="flex flex-[2] flex-col gap-1.5">
-            <label className="font-mono text-[10px] tracking-[2px] text-fg2">
-              DESCRIPCIÓN
+            <label className="text-xs font-semibold text-fg2">
+              Descripción
             </label>
             <input
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="opcional"
-              className="border border-line2 bg-field px-3 py-2.5 font-mono text-[13px] text-fg outline-none focus:border-cyan/50"
+              className="rounded-lg border border-line2 bg-field px-3 py-2.5 text-[13px] text-fg outline-none focus:border-cyan"
             />
           </div>
           <button
             type="submit"
-            className="cursor-pointer bg-cyan px-5 py-[10px] font-mono text-[11px] font-semibold tracking-wide text-[#04121a] hover:bg-cyan-hi"
+            className="cursor-pointer rounded-lg bg-cyan px-5 py-[10px] text-[13px] font-semibold text-white hover:bg-cyan-hi"
           >
-            CREAR
+            Crear
           </button>
         </form>
       )}
 
       {error && (
-        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
-          ✕ {error}
+        <div className="mx-4 mt-4 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi sm:mx-7">
+          {error}
         </div>
       )}
 
@@ -135,14 +135,14 @@ export default function CallsPage() {
         {groups?.map((g) => (
           <div
             key={g.id}
-            className="flex flex-col gap-3 border border-line2 bg-panel2 p-4 transition hover:border-cyan/40"
+            className="flex flex-col gap-3 rounded-xl border border-line bg-panel2 p-4 shadow-[0_1px_2px_rgba(16,24,40,.05)] transition hover:border-cyan/40"
           >
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold">{g.name}</span>
               {g.active_call_count > 0 && (
-                <span className="flex items-center gap-1.5 border border-red/40 px-2 py-0.5 font-mono text-[9px] tracking-wide text-red-hi">
+                <span className="flex items-center gap-1.5 rounded-full bg-red/10 px-2.5 py-0.5 text-[10px] font-semibold text-red-hi">
                   <span className="animate-nexapulse h-1.5 w-1.5 rounded-full bg-red" />
-                  EN VIVO · {g.active_call_count}
+                  En vivo · {g.active_call_count}
                 </span>
               )}
               {me != null && g.created_by === me.id && (
@@ -165,12 +165,12 @@ export default function CallsPage() {
                 <span
                   key={m.id}
                   title={m.display_name}
-                  className="flex h-[22px] w-[22px] items-center justify-center border border-line2 bg-[#131a24] font-mono text-[9px] text-fg2"
+                  className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-cyan/10 text-[9px] font-semibold text-cyan"
                 >
                   {m.initials}
                 </span>
               ))}
-              <span className="ml-1 flex items-center gap-1 font-mono text-[10px] text-fg3">
+              <span className="ml-1 flex items-center gap-1 text-[11px] text-fg3">
                 <UsersRound size={11} strokeWidth={1.75} />
                 {g.members.length} miembros
               </span>
@@ -180,34 +180,34 @@ export default function CallsPage() {
                 <>
                   <button
                     onClick={() => router.push(`/app/calls/${g.id}`)}
-                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border border-cyan/40 bg-cyan/10 px-3 py-2 font-mono text-[11px] tracking-wide text-cyan hover:bg-cyan/20"
+                    className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-cyan px-3 py-2 text-[12px] font-semibold text-white hover:bg-cyan-hi"
                   >
                     <PhoneCall size={12} strokeWidth={2} />
-                    ENTRAR A SALA
+                    Entrar a sala
                   </button>
                   <button
                     onClick={() => leave(g)}
-                    className="flex cursor-pointer items-center gap-1.5 border border-line2 px-3 py-2 font-mono text-[11px] text-fg2 hover:border-red/40 hover:text-red-hi"
+                    className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line2 px-3 py-2 text-[12px] font-medium text-fg2 hover:border-red/40 hover:text-red-hi"
                   >
                     <DoorOpen size={12} strokeWidth={2} />
-                    SALIR
+                    Salir
                   </button>
                 </>
               ) : (
                 <button
                   onClick={() => join(g)}
-                  className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 border border-line2 px-3 py-2 font-mono text-[11px] tracking-wide text-fg2 hover:border-cyan/40 hover:text-cyan"
+                  className="flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-line2 px-3 py-2 text-[12px] font-medium text-fg2 hover:border-cyan/40 hover:text-cyan"
                 >
                   <UserRoundPlus size={12} strokeWidth={2} />
-                  UNIRME
+                  Unirme
                 </button>
               )}
             </div>
           </div>
         ))}
         {groups?.length === 0 && (
-          <div className="col-span-full py-16 text-center font-mono text-xs text-fg3">
-            no hay grupos aún — crea el primero con + GRUPO
+          <div className="col-span-full py-16 text-center text-[13px] text-fg3">
+            No hay grupos aún — crea el primero con «Nuevo grupo»
           </div>
         )}
       </div>

@@ -132,10 +132,10 @@ export default function StatsOverlay({
 
   return (
     <div
-      className="absolute top-2.5 right-2.5 z-10 w-[230px] max-w-[calc(100%-1.25rem)] border border-cyan/40 bg-bg/90 px-3 py-2.5 font-mono text-[10px] leading-relaxed backdrop-blur-sm"
+      className="absolute top-2.5 right-2.5 z-10 w-[230px] max-w-[calc(100%-1.25rem)] rounded-lg border border-line bg-panel/95 px-3 py-2.5 font-mono text-[10px] leading-relaxed shadow-[0_8px_24px_rgba(16,24,40,.12)] backdrop-blur-sm"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <div className="mb-1.5 flex items-center gap-1.5 border-b border-line2 pb-1.5 tracking-[2px] text-cyan">
+      <div className="mb-1.5 flex items-center gap-1.5 border-b border-line pb-1.5 font-sans text-[11px] font-semibold text-cyan">
         <Activity size={11} strokeWidth={2} />
         ESTADÍSTICAS
         <button

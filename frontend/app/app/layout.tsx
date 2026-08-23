@@ -17,12 +17,12 @@ import { logout, useSession } from "@/lib/auth";
 import { assetUrl } from "@/lib/api";
 
 const NAV_ITEMS = [
-  { num: "01", label: "PLANNER", href: "/app/planner", Icon: SquareKanban },
-  { num: "02", label: "CALENDARIO", href: "/app/calendar", Icon: CalendarDays },
-  { num: "03", label: "LLAMADAS", href: "/app/calls", Icon: Phone },
-  { num: "04", label: "IDE", href: "/app/ide", Icon: Code2 },
-  { num: "05", label: "DONACIONES", href: "/app/donaciones", Icon: HandCoins },
-  { num: "06", label: "AJUSTES", href: "/app/settings", Icon: Settings },
+  { label: "Planner", href: "/app/planner", Icon: SquareKanban },
+  { label: "Calendario", href: "/app/calendar", Icon: CalendarDays },
+  { label: "Llamadas", href: "/app/calls", Icon: Phone },
+  { label: "IDE", href: "/app/ide", Icon: Code2 },
+  { label: "Donaciones", href: "/app/donaciones", Icon: HandCoins },
+  { label: "Ajustes", href: "/app/settings", Icon: Settings },
 ];
 
 export default function AppLayout({
@@ -35,8 +35,8 @@ export default function AppLayout({
   if (loading || !user) {
     return (
       <div className="flex h-dvh w-full items-center justify-center">
-        <span className="animate-nexapulse font-mono text-[11px] tracking-[3px] text-cyan">
-          CARGANDO NEXA_OS…
+        <span className="animate-nexapulse text-[13px] font-medium text-fg2">
+          Cargando NEXA…
         </span>
       </div>
     );
@@ -49,12 +49,10 @@ export default function AppLayout({
         <nav className="hidden w-[216px] flex-none flex-col border-r border-line bg-panel py-5 sm:flex">
           <div className="flex items-baseline gap-2 px-5 pb-6">
             <span className="text-[19px] font-bold tracking-wide">NEXA</span>
-            <span className="font-mono text-[9px] tracking-[2px] text-cyan">
-              v0.1
-            </span>
+            <span className="text-[11px] text-fg3">Espacio de equipo</span>
           </div>
 
-          <div className="flex flex-col gap-0.5 px-2.5">
+          <div className="flex flex-col gap-0.5 px-3">
             {NAV_ITEMS.map((item) => {
               const active = pathname.startsWith(item.href);
               return (
@@ -62,17 +60,16 @@ export default function AppLayout({
                   key={item.href}
                   href={item.href}
                   title={item.label}
-                  className={`flex items-center gap-2.5 border-l-2 px-3.5 py-[11px] font-mono text-xs tracking-wide ${
+                  className={`flex items-center gap-2.5 rounded-lg px-3 py-[9px] text-[13px] ${
                     active
-                      ? "border-cyan bg-cyan/10 text-fg"
-                      : "border-transparent text-fg2 hover:text-fg"
+                      ? "bg-cyan/10 font-semibold text-cyan"
+                      : "font-medium text-fg2 hover:bg-bg hover:text-fg"
                   }`}
                 >
-                  <span className="text-[10px] text-cyan">{item.num}</span>
                   <item.Icon
-                    size={14}
-                    strokeWidth={1.75}
-                    className="flex-none text-cyan/70"
+                    size={16}
+                    strokeWidth={1.5}
+                    className="flex-none"
                   />
                   <span>{item.label}</span>
                 </Link>
@@ -90,10 +87,10 @@ export default function AppLayout({
                 <img
                   src={assetUrl(user.avatar_url)}
                   alt={user.display_name}
-                  className="h-8 w-8 flex-none border border-cyan/30 object-cover"
+                  className="h-8 w-8 flex-none rounded-full border border-line2 object-cover"
                 />
               ) : (
-                <div className="flex h-8 w-8 flex-none items-center justify-center border border-cyan/30 bg-cyan/10 font-mono text-[11px] text-cyan">
+                <div className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-cyan/10 text-[11px] font-semibold text-cyan">
                   {user.initials}
                 </div>
               )}
@@ -101,9 +98,7 @@ export default function AppLayout({
                 <div className="truncate text-xs font-semibold">
                   {user.display_name}
                 </div>
-                <div className="font-mono text-[10px] text-fg3">
-                  en línea ●
-                </div>
+                <div className="text-[11px] text-green">En línea</div>
               </div>
             </Link>
             <button
@@ -134,15 +129,11 @@ export default function AppLayout({
                 title={item.label}
                 className={`flex flex-1 flex-col items-center justify-center gap-1 border-t-2 ${
                   active
-                    ? "border-cyan bg-cyan/10 text-fg"
+                    ? "border-cyan bg-cyan/5 text-cyan"
                     : "border-transparent text-fg2"
                 }`}
               >
-                <item.Icon
-                  size={20}
-                  strokeWidth={1.75}
-                  className="text-cyan/70"
-                />
+                <item.Icon size={20} strokeWidth={1.5} />
               </Link>
             );
           })}
@@ -159,10 +150,10 @@ export default function AppLayout({
               <img
                 src={assetUrl(user.avatar_url)}
                 alt={user.display_name}
-                className="h-6 w-6 border border-cyan/30 object-cover"
+                className="h-6 w-6 rounded-full border border-line2 object-cover"
               />
             ) : (
-              <span className="flex h-6 w-6 items-center justify-center border border-cyan/30 bg-cyan/10 font-mono text-[9px] text-cyan">
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-cyan/10 text-[9px] font-semibold text-cyan">
                 {user.initials}
               </span>
             )}

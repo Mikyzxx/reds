@@ -29,7 +29,7 @@ import {
 import { columnMeta, priorityMeta } from "@/lib/planner";
 import type { Task } from "@/lib/types";
 
-const WEEKDAYS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const WEEKS = 6;
 
 interface Segment {
@@ -159,7 +159,7 @@ export default function CalendarPage() {
   if (groups !== null && groups.length === 0) {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-        <div className="flex h-14 w-14 items-center justify-center border border-cyan/30 bg-cyan/10 text-cyan">
+        <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-cyan/10 text-cyan">
           <CalendarDays size={26} strokeWidth={1.5} />
         </div>
         <div className="max-w-[360px] text-[13px] leading-relaxed text-fg2">
@@ -168,7 +168,7 @@ export default function CalendarPage() {
         </div>
         <Link
           href="/app/calls"
-          className="border border-cyan/40 bg-cyan/10 px-4 py-2 font-mono text-[11px] tracking-[2px] text-cyan hover:bg-cyan/20"
+          className="rounded-lg bg-cyan px-4 py-2 text-[13px] font-semibold text-white hover:bg-cyan-hi"
         >
           IR A GRUPOS
         </Link>
@@ -183,7 +183,7 @@ export default function CalendarPage() {
           <div className="text-xl font-bold first-letter:uppercase">
             {formatMonthYear(month)}
           </div>
-          <div className="mt-0.5 font-mono text-[11px] text-fg2">
+          <div className="mt-0.5 text-xs text-fg3">
             {tasks
               ? `${scheduled.length} tareas con fechas · ${unscheduled.length} sin programar`
               : "cargando…"}
@@ -194,20 +194,20 @@ export default function CalendarPage() {
           <button
             title="Mes anterior"
             onClick={() => setMonth((m) => addMonths(m, -1))}
-            className="cursor-pointer border border-line2 p-2 text-fg2 hover:border-cyan/40 hover:text-cyan"
+            className="cursor-pointer rounded-lg border border-line2 bg-panel p-2 text-fg2 hover:border-cyan/40 hover:text-cyan"
           >
             <ChevronLeft size={13} strokeWidth={2} />
           </button>
           <button
             onClick={() => setMonth(new Date(now.getFullYear(), now.getMonth(), 1))}
-            className="cursor-pointer border border-line2 px-3 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:border-cyan/40 hover:text-cyan"
+            className="cursor-pointer rounded-lg border border-line2 bg-panel px-3 py-2 text-xs font-semibold text-cyan hover:border-cyan/40"
           >
-            HOY
+            Hoy
           </button>
           <button
             title="Mes siguiente"
             onClick={() => setMonth((m) => addMonths(m, 1))}
-            className="cursor-pointer border border-line2 p-2 text-fg2 hover:border-cyan/40 hover:text-cyan"
+            className="cursor-pointer rounded-lg border border-line2 bg-panel p-2 text-fg2 hover:border-cyan/40 hover:text-cyan"
           >
             <ChevronRight size={13} strokeWidth={2} />
           </button>
@@ -217,26 +217,26 @@ export default function CalendarPage() {
 
         <Link
           href="/app/planner"
-          className="flex flex-none items-center gap-1.5 border border-line2 px-3 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:border-cyan/40 hover:text-cyan"
+          className="flex flex-none items-center gap-1.5 rounded-lg border border-line2 bg-panel px-3 py-2 text-xs font-medium text-fg2 hover:border-cyan/40 hover:text-cyan"
         >
           <SquareKanban size={12} strokeWidth={2} />
-          PLANNER
+          Planner
         </Link>
       </header>
 
       {error && (
-        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
+        <div className="mx-4 mt-4 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi sm:mx-7">
           ✕ {error}
         </div>
       )}
 
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col p-4 pb-0 sm:p-7 sm:pb-0">
-          <div className="grid grid-cols-7 border border-line bg-panel">
+          <div className="grid grid-cols-7 overflow-hidden rounded-xl border border-line bg-panel shadow-[0_1px_2px_rgba(16,24,40,.05)]">
             {WEEKDAYS.map((d) => (
               <div
                 key={d}
-                className="border-r border-line px-2 py-1.5 text-center font-mono text-[10px] tracking-[2px] text-fg3 last:border-r-0"
+                className="border-r border-line px-2 py-2 text-center text-[11px] font-semibold text-fg3 last:border-r-0"
               >
                 {d}
               </div>
@@ -265,9 +265,9 @@ export default function CalendarPage() {
                         } ${isToday ? "bg-cyan/5" : ""}`}
                       >
                         <span
-                          className={`m-1 flex h-5 w-5 items-center justify-center font-mono text-[10px] ${
+                          className={`m-1 flex h-5 w-5 items-center justify-center rounded-full text-[11px] ${
                             isToday
-                              ? "bg-cyan font-semibold text-[#04121a]"
+                              ? "bg-cyan font-semibold text-white"
                               : outside
                                 ? "text-fg3/60"
                                 : "text-fg2"
@@ -285,7 +285,7 @@ export default function CalendarPage() {
                               />
                             ))}
                             {dayTasks.length > 3 && (
-                              <span className="font-mono text-[8px] leading-[6px] text-fg3">
+                              <span className="text-[8px] leading-[6px] text-fg3">
                                 +
                               </span>
                             )}
@@ -308,7 +308,7 @@ export default function CalendarPage() {
                           gridColumn: `${s.from + 1} / span ${s.to - s.from + 1}`,
                           gridRow: s.lane + 1,
                         }}
-                        className={`flex cursor-pointer items-center gap-1 truncate border px-1.5 text-left font-mono text-[10px] leading-[19px] ${meta.bar} ${
+                        className={`flex cursor-pointer items-center gap-1 truncate rounded-md border px-1.5 text-left text-[10px] font-medium leading-[19px] ${meta.bar} ${
                           s.openLeft ? "border-l-0" : ""
                         } ${s.openRight ? "border-r-0" : ""} ${
                           selectedId === s.task.id ? "ring-1 ring-cyan" : ""
@@ -328,14 +328,14 @@ export default function CalendarPage() {
           </div>
 
           <div className="flex items-center gap-2 overflow-x-auto py-3">
-            <span className="flex-none font-mono text-[10px] tracking-[2px] text-fg3">
-              SIN PROGRAMAR · {unscheduled.length}
+            <span className="flex-none text-[11px] font-semibold text-fg3">
+              Sin programar · {unscheduled.length}
             </span>
             {unscheduled.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setSelectedId(t.id)}
-                className={`flex-none cursor-pointer border px-2 py-1 font-mono text-[10px] hover:border-cyan/40 ${
+                className={`flex-none cursor-pointer rounded-md border px-2 py-1 text-[11px] font-medium hover:border-cyan/40 ${
                   selectedId === t.id
                     ? "border-cyan/40 text-cyan"
                     : "border-line2 text-fg2"
@@ -345,7 +345,7 @@ export default function CalendarPage() {
               </button>
             ))}
             {tasks !== null && unscheduled.length === 0 && (
-              <span className="font-mono text-[10px] text-fg3">
+              <span className="text-[10px] text-fg3">
                 todas las tareas tienen fechas
               </span>
             )}
@@ -360,7 +360,7 @@ export default function CalendarPage() {
             />
             <div className="fixed inset-x-0 bottom-0 z-50 flex max-h-[60dvh] flex-col gap-2 overflow-y-auto border-t border-cyan/30 bg-panel p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:hidden">
               <div className="flex items-center gap-2">
-                <span className="min-w-0 flex-1 font-mono text-[11px] tracking-[2px] text-cyan first-letter:uppercase">
+                <span className="min-w-0 flex-1 text-[13px] font-semibold text-cyan first-letter:uppercase">
                   {formatFull(selectedDay)}
                 </span>
                 <button
@@ -380,7 +380,7 @@ export default function CalendarPage() {
                       setSelectedDay(null);
                       setSelectedId(t.id);
                     }}
-                    className={`flex cursor-pointer items-center gap-2 border px-3 py-2.5 text-left font-mono text-[11px] ${meta.bar}`}
+                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-left text-[12px] font-medium ${meta.bar}`}
                   >
                     <span className={`h-1.5 w-1.5 flex-none ${meta.dot}`} />
                     <span className="min-w-0 flex-1 truncate">{t.title}</span>
@@ -388,7 +388,7 @@ export default function CalendarPage() {
                 );
               })}
               {tasksOnDay(selectedDay).length === 0 && (
-                <span className="py-4 text-center font-mono text-[10px] text-fg3">
+                <span className="py-4 text-center text-[11px] text-fg3">
                   sin tareas este día
                 </span>
               )}
@@ -439,7 +439,7 @@ function TaskPanel({
   }
 
   const INPUT =
-    "w-full border border-line2 bg-field px-2.5 py-2 font-mono text-[12px] text-fg outline-none focus:border-cyan/50 cursor-pointer";
+    "w-full rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none focus:border-cyan cursor-pointer";
 
   return (
     <>
@@ -464,13 +464,13 @@ function TaskPanel({
 
       <div className="flex flex-wrap items-center gap-2">
         <span
-          className={`flex items-center gap-1.5 border px-2 py-1 font-mono text-[9px] tracking-[1px] ${meta.bar}`}
+          className={`flex items-center gap-1.5 rounded-md border px-2 py-1 text-[10px] font-semibold ${meta.bar}`}
         >
           <span className={`h-1.5 w-1.5 ${meta.dot}`} />
           {meta.label}
         </span>
         <span
-          className={`border px-2 py-1 font-mono text-[9px] tracking-[1px] ${priority.chip}`}
+          className={`rounded-md px-2 py-1 text-[10px] font-semibold ${priority.chip}`}
         >
           {priority.label}
         </span>
@@ -485,22 +485,22 @@ function TaskPanel({
       <div className="flex items-center gap-2">
         {task.assignee ? (
           <>
-            <span className="flex h-[22px] w-[22px] items-center justify-center border border-line2 bg-[#131a24] font-mono text-[9px] text-fg2">
+            <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-cyan/10 text-[9px] font-semibold text-cyan">
               {task.assignee.initials}
             </span>
-            <span className="font-mono text-[10px] text-fg2">
+            <span className="text-[11px] text-fg2">
               {task.assignee.display_name}
             </span>
           </>
         ) : (
-          <span className="font-mono text-[10px] text-fg3">sin asignar</span>
+          <span className="text-[11px] text-fg3">Sin asignar</span>
         )}
       </div>
 
       <div className="flex flex-col gap-2 border-t border-line pt-4">
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[9px] tracking-[2px] text-fg3">
-            INICIO
+          <span className="text-[11px] font-semibold text-fg3">
+            Inicio
           </span>
           <input
             type="date"
@@ -510,8 +510,8 @@ function TaskPanel({
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-mono text-[9px] tracking-[2px] text-fg3">
-            FIN
+          <span className="text-[11px] font-semibold text-fg3">
+            Fin
           </span>
           <input
             type="date"
@@ -522,7 +522,7 @@ function TaskPanel({
           />
         </label>
         {badRange && (
-          <div className="font-mono text-[10px] text-red-hi">
+          <div className="text-[11px] font-medium text-red-hi">
             ✕ La fecha de fin no puede ser anterior a la de inicio
           </div>
         )}
@@ -530,23 +530,23 @@ function TaskPanel({
           <button
             onClick={save}
             disabled={saving || badRange || !dirty}
-            className="flex-1 cursor-pointer bg-cyan px-3 py-2 font-mono text-[10px] font-semibold tracking-[2px] text-[#04121a] hover:bg-cyan-hi disabled:cursor-not-allowed disabled:opacity-40"
+            className="flex-1 cursor-pointer rounded-lg bg-cyan px-3 py-2 text-[12px] font-semibold text-white hover:bg-cyan-hi disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {saving ? "GUARDANDO…" : "GUARDAR FECHAS"}
+            {saving ? "Guardando…" : "Guardar fechas"}
           </button>
           <button
             onClick={() => {
               setStart("");
               setEnd("");
             }}
-            className="cursor-pointer border border-line2 px-3 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:border-red/40 hover:text-red-hi"
+            className="cursor-pointer rounded-lg border border-line2 px-3 py-2 text-[12px] font-medium text-fg2 hover:border-red/40 hover:text-red-hi"
           >
             QUITAR
           </button>
         </div>
       </div>
 
-      <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4 font-mono text-[10px] text-fg3">
+      <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4 text-[11px] text-fg3">
         {task.start_date ? (
           <span>inicio: {formatFull(parseISODate(task.start_date))}</span>
         ) : (

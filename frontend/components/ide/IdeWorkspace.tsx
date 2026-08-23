@@ -428,17 +428,17 @@ export default function IdeWorkspace({
         </span>
 
         {statusMsg && (
-          <span className="truncate font-mono text-[10px] text-fg2">{statusMsg}</span>
+          <span className="truncate text-[11px] text-fg2">{statusMsg}</span>
         )}
 
         <div className="ml-auto flex items-center gap-2">
           <button
             onClick={() => void doPull()}
             disabled={pullBusy || loadingTree}
-            className="flex cursor-pointer items-center gap-1.5 border border-line2 px-3 py-1.5 font-mono text-[10px] tracking-[2px] text-fg2 hover:text-fg disabled:opacity-40"
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-line2 bg-panel px-3 py-1.5 text-xs font-medium text-fg2 hover:text-fg disabled:opacity-40"
           >
             <RefreshCw size={11} className={pullBusy ? "animate-spin" : ""} />
-            PULL
+            Pull
           </button>
           <button
             onClick={() => {
@@ -446,10 +446,10 @@ export default function IdeWorkspace({
               setCommitOpen(true);
             }}
             disabled={dirtyPaths.size === 0}
-            className="flex cursor-pointer items-center gap-1.5 border border-cyan/60 bg-cyan/10 px-3 py-1.5 font-mono text-[10px] tracking-[2px] text-cyan hover:bg-cyan/20 disabled:cursor-default disabled:border-line2 disabled:bg-transparent disabled:text-fg3"
+            className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-cyan px-3 py-1.5 text-xs font-semibold text-white hover:bg-cyan-hi disabled:cursor-default disabled:border disabled:border-line2 disabled:bg-transparent disabled:text-fg3"
           >
             <GitCommitHorizontal size={12} />
-            COMMIT{dirtyPaths.size > 0 && ` (${dirtyPaths.size})`}
+            Commit{dirtyPaths.size > 0 && ` (${dirtyPaths.size})`}
           </button>
         </div>
       </div>
@@ -468,11 +468,11 @@ export default function IdeWorkspace({
           }`}
         >
           {loadingTree ? (
-            <div className="animate-nexapulse p-4 font-mono text-[10px] tracking-[2px] text-fg3">
-              CARGANDO ÁRBOL…
+            <div className="animate-nexapulse p-4 text-xs font-medium text-fg3">
+              Cargando árbol…
             </div>
           ) : treeError ? (
-            <div className="p-4 font-mono text-[10px] text-red-hi">{treeError}</div>
+            <div className="p-4 text-xs font-medium text-red-hi">{treeError}</div>
           ) : (
             <FileTree
               entries={entries}
@@ -518,8 +518,8 @@ export default function IdeWorkspace({
                 }}
               />
             ) : (
-              <div className="flex h-full items-center justify-center font-mono text-[11px] tracking-[2px] text-fg3">
-                SELECCIONA UN ARCHIVO DEL ÁRBOL
+              <div className="flex h-full items-center justify-center text-xs text-fg3">
+                Selecciona un archivo del árbol
               </div>
             )}
           </div>
@@ -527,9 +527,13 @@ export default function IdeWorkspace({
       </div>
 
       {/* barra de estado */}
-      <div className="flex flex-none items-center gap-4 border-t border-line bg-panel px-4 py-1.5 font-mono text-[10px] text-fg3">
-        <span className="text-cyan/70">{headSha ? headSha.slice(0, 7) : "———"}</span>
-        {activePath && <span className="truncate">{activePath}</span>}
+      <div className="flex flex-none items-center gap-4 border-t border-line bg-panel px-4 py-1.5 text-[11px] text-fg3">
+        <span className="font-mono text-[10px] text-cyan">
+          {headSha ? headSha.slice(0, 7) : "———"}
+        </span>
+        {activePath && (
+          <span className="truncate font-mono text-[10px]">{activePath}</span>
+        )}
         {truncated && (
           <span className="text-amber">árbol truncado (repo muy grande)</span>
         )}

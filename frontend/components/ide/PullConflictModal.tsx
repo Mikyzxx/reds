@@ -32,17 +32,17 @@ export default function PullConflictModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80">
-      <div className="flex h-[85dvh] w-[95vw] flex-col border border-line2 bg-panel sm:h-[80vh] sm:w-[85vw]">
+      <div className="flex h-[85dvh] w-[95vw] flex-col overflow-hidden rounded-xl border border-line bg-panel shadow-[0_8px_24px_rgba(16,24,40,.12)] sm:h-[80vh] sm:w-[85vw]">
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
           <GitPullRequestArrow size={14} className="text-amber" />
-          <span className="font-mono text-[11px] tracking-[2px] text-fg">
-            CONFLICTO {index + 1}/{conflicts.length}
+          <span className="text-[13px] font-semibold text-fg">
+            Conflicto {index + 1}/{conflicts.length}
           </span>
           <span className="truncate font-mono text-[11px] text-fg2">
             {conflict.path}
           </span>
-          <span className="ml-auto font-mono text-[10px] text-fg3">
-            ← REMOTO · LOCAL →
+          <span className="ml-auto text-[11px] text-fg3">
+            ← remoto · local →
           </span>
         </div>
 
@@ -64,15 +64,15 @@ export default function PullConflictModal({
         <div className="flex flex-wrap justify-end gap-2 border-t border-line px-4 py-3">
           <button
             onClick={() => decide("remote")}
-            className="cursor-pointer border border-line2 px-4 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:text-fg"
+            className="cursor-pointer rounded-lg border border-line2 bg-panel px-4 py-2 text-[13px] font-medium text-fg2 hover:text-fg"
           >
-            TOMAR REMOTO (descarta lo mío)
+            Tomar remoto (descarta lo mío)
           </button>
           <button
             onClick={() => decide("mine")}
-            className="cursor-pointer border border-cyan/60 bg-cyan/10 px-4 py-2 font-mono text-[10px] tracking-[2px] text-cyan hover:bg-cyan/20"
+            className="cursor-pointer rounded-lg bg-cyan px-4 py-2 text-[13px] font-semibold text-white hover:bg-cyan-hi"
           >
-            MANTENER LO MÍO
+            Mantener lo mío
           </button>
         </div>
       </div>

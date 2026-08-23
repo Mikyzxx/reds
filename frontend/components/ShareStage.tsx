@@ -92,7 +92,7 @@ export default function ShareStage({
           e.preventDefault();
           if (sampleStats) setShowStats((v) => !v);
         }}
-        className={`flex items-center justify-center overflow-hidden border border-cyan/40 bg-panel2 shadow-[0_0_30px_rgba(0,229,255,.08)] ${
+        className={`flex items-center justify-center overflow-hidden rounded-xl border-2 border-cyan bg-[#171c2b] ${
           cssFullscreen ? "fixed inset-0 z-50" : "relative min-w-0 flex-1"
         }`}
       >
@@ -100,12 +100,12 @@ export default function ShareStage({
           <VideoSurface stream={stream} contain />
         ) : (
           <div className="text-center">
-            <div className="animate-nexapulse font-mono text-xs tracking-[2px] text-cyan">
+            <div className="animate-nexapulse text-xs font-medium text-white/70">
               [ CONECTANDO PANTALLA ]
             </div>
           </div>
         )}
-        <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 bg-cyan px-2 py-[3px] font-mono text-[10px] font-semibold text-[#04121a]">
+        <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5 rounded-md bg-cyan px-2 py-[3px] text-[11px] font-semibold text-white">
           {ownerLabel} · PANTALLA
           {stream != null && stream.getAudioTracks().length > 0 && (
             <Volume2 size={11} strokeWidth={2.5} />
@@ -114,7 +114,7 @@ export default function ShareStage({
         {volume != null && onVolumeChange && (
           <div
             onDoubleClick={(e) => e.stopPropagation()}
-            className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-2 border border-line2 bg-bg/80 px-2.5 py-1.5 backdrop-blur-sm"
+            className="absolute bottom-2.5 left-2.5 z-10 flex items-center gap-2 rounded-md bg-[#0a0e18]/70 px-2.5 py-1.5 backdrop-blur-sm"
           >
             <button
               onClick={() =>
@@ -136,7 +136,7 @@ export default function ShareStage({
               title="Volumen del audio compartido (solo para ti)"
               className="h-1 w-[90px] cursor-pointer accent-cyan"
             />
-            <span className="w-7 text-right font-mono text-[9px] text-fg2">
+            <span className="w-7 text-right text-[10px] text-white/70">
               {Math.round(volume * 100)}%
             </span>
           </div>
@@ -146,7 +146,7 @@ export default function ShareStage({
           title={
             isFull ? "Salir de pantalla completa (Esc)" : "Pantalla completa"
           }
-          className="absolute right-2.5 bottom-2.5 z-10 flex cursor-pointer items-center gap-1.5 border border-line2 bg-bg/80 px-2.5 py-1.5 font-mono text-[10px] tracking-wide text-fg2 backdrop-blur-sm hover:border-cyan hover:text-cyan"
+          className="absolute right-2.5 bottom-2.5 z-10 flex cursor-pointer items-center gap-1.5 rounded-md bg-[#0a0e18]/70 px-2.5 py-1.5 text-[11px] font-medium text-white/80 backdrop-blur-sm hover:text-cyan"
         >
           {isFull ? (
             <Minimize size={12} strokeWidth={2} />
@@ -162,7 +162,7 @@ export default function ShareStage({
           <button
             onClick={() => setShowStats((v) => !v)}
             title="Estadísticas de conexión"
-            className="absolute top-2.5 right-2.5 z-10 cursor-pointer border border-line2 bg-bg/80 p-1.5 text-fg2 backdrop-blur-sm hover:border-cyan hover:text-cyan sm:hidden"
+            className="absolute top-2.5 right-2.5 z-10 cursor-pointer rounded-md bg-[#0a0e18]/70 p-1.5 text-white/80 backdrop-blur-sm hover:text-cyan sm:hidden"
           >
             <Activity size={12} strokeWidth={2} />
           </button>

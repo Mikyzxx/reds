@@ -21,14 +21,14 @@ export default function ComingSoon({
             <Icon size={26} strokeWidth={1.5} />
           </div>
         </div>
-        <div className="mb-2 font-mono text-[10px] tracking-[3px] text-cyan">
+        <div className="mb-2 text-[11px] font-semibold text-cyan">
           MÓDULO {num}
         </div>
         <div className="mb-3 text-2xl font-bold">{title}</div>
         <div className="mb-5 max-w-[360px] text-[13px] leading-relaxed text-fg2">
           {detail}
         </div>
-        <span className="animate-nexapulse inline-block border border-amber/40 px-3 py-1.5 font-mono text-[10px] tracking-[2px] text-amber">
+        <span className="animate-nexapulse inline-block rounded-full bg-amber/10 px-3 py-1.5 text-[11px] font-semibold text-amber">
           PRÓXIMAMENTE · FASE 2
         </span>
       </div>

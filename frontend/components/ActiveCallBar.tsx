@@ -18,7 +18,7 @@ export default function ActiveCallBar() {
   const total = peers.length + 1;
 
   return (
-    <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5 border border-cyan/40 bg-panel2 px-3 py-2 shadow-[0_0_24px_rgba(0,229,255,.15)] sm:right-6 sm:bottom-6 sm:gap-3 sm:px-4 sm:py-2.5">
+    <div className="fixed right-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-2.5 rounded-full border border-line bg-panel2 px-3 py-2 shadow-[0_8px_24px_rgba(16,24,40,.12)] sm:right-6 sm:bottom-6 sm:gap-3 sm:px-4 sm:py-2.5">
       <span
         className={`h-2 w-2 rounded-full ${
           status === "connected"
@@ -26,8 +26,8 @@ export default function ActiveCallBar() {
             : "bg-fg3"
         }`}
       />
-      <span className="font-mono text-[11px] text-fg2">
-        <span className="hidden sm:inline">EN LLAMADA · </span>
+      <span className="text-xs font-medium text-fg2">
+        <span className="hidden sm:inline">En llamada · </span>
         {total}
         <span className="hidden sm:inline">
           {" "}
@@ -35,7 +35,7 @@ export default function ActiveCallBar() {
         </span>
       </span>
       {chatUnread > 0 && (
-        <span className="flex items-center gap-1 bg-cyan px-1.5 py-px font-mono text-[9px] font-semibold text-[#04121a]">
+        <span className="flex items-center gap-1 rounded-full bg-cyan px-1.5 py-px text-[9px] font-bold text-white">
           <MessageSquare size={10} strokeWidth={2.5} />
           {chatUnread}
         </span>
@@ -53,9 +53,9 @@ export default function ActiveCallBar() {
       </button>
       <Link
         href={`/app/calls/${activeGroupId}`}
-        className="cursor-pointer border border-line2 px-2.5 py-1 font-mono text-[10px] tracking-wide text-fg2 hover:border-cyan hover:text-cyan"
+        className="cursor-pointer rounded-full border border-line2 px-2.5 py-1 text-[11px] font-medium text-fg2 hover:border-cyan hover:text-cyan"
       >
-        VOLVER
+        Volver
       </Link>
       <button
         onClick={leaveCall}

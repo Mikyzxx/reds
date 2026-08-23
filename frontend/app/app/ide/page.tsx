@@ -10,8 +10,8 @@ import { ghDisconnect, ghStatus, type GhRepo, type GhStatus } from "@/lib/github
 function Loading() {
   return (
     <div className="flex h-full items-center justify-center">
-      <span className="animate-nexapulse font-mono text-[11px] tracking-[3px] text-cyan">
-        CARGANDO IDE…
+      <span className="animate-nexapulse text-xs font-medium text-fg3">
+        Cargando IDE…
       </span>
     </div>
   );

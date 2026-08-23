@@ -58,14 +58,12 @@ export default function ParticipantTile({
         e.preventDefault();
         setShowStats((v) => !v);
       }}
-      className={`group relative flex items-center justify-center overflow-hidden border bg-panel2 ${
-        speaking
-          ? "border-cyan/60 shadow-[0_0_24px_rgba(0,229,255,.12)]"
-          : "border-line2"
+      className={`group relative flex items-center justify-center overflow-hidden rounded-xl border-2 bg-[#171c2b] ${
+        speaking ? "border-cyan" : "border-transparent"
       }`}
       style={{
         backgroundImage:
-          "radial-gradient(circle at 50% 40%,rgba(0,229,255,.05),transparent 60%)",
+          "linear-gradient(160deg,#232c42 0%,#171c2b 100%)",
       }}
     >
       {stream ? (
@@ -79,7 +77,7 @@ export default function ParticipantTile({
         />
       ) : (
         <div
-          className={`flex items-center justify-center border border-cyan/30 bg-cyan/10 font-mono text-cyan ${
+          className={`flex items-center justify-center rounded-full bg-white/10 font-semibold text-white ${
             compact ? "h-10 w-10 text-xs" : "h-16 w-16 text-lg"
           }`}
         >
@@ -88,9 +86,9 @@ export default function ParticipantTile({
       )}
 
       <span
-        className={`absolute bottom-2.5 left-3 font-mono text-[10px] ${
-          speaking ? "text-cyan" : "text-fg2"
-        } ${stream ? "bg-bg/70 px-1.5 py-0.5" : ""}`}
+        className={`absolute bottom-2.5 left-3 rounded-md bg-[#0a0e18]/65 px-2 py-1 text-[11px] font-medium ${
+          speaking ? "text-cyan" : "text-white"
+        }`}
       >
         {name}
         {speaking ? " · hablando" : ""}
@@ -99,9 +97,9 @@ export default function ParticipantTile({
       </span>
 
       {muted && (
-        <span className="absolute top-2.5 right-3 flex items-center gap-1 border border-red/40 bg-bg/70 px-1.5 py-0.5 font-mono text-[9px] text-red-hi">
+        <span className="absolute top-2.5 right-3 flex items-center gap-1 rounded-md bg-[#b4325a]/85 px-2 py-1 text-[10px] font-semibold text-white">
           <MicOff size={10} strokeWidth={2} />
-          MIC
+          Silenciado
         </span>
       )}
 
@@ -118,7 +116,7 @@ export default function ParticipantTile({
         <button
           onClick={() => setShowStats((v) => !v)}
           title="Estadísticas de conexión"
-          className="absolute top-2.5 left-3 z-10 cursor-pointer border border-line2 bg-bg/70 p-1.5 text-fg2 backdrop-blur-sm hover:border-cyan hover:text-cyan sm:hidden"
+          className="absolute top-2.5 left-3 z-10 cursor-pointer rounded-md bg-[#0a0e18]/65 p-1.5 text-white/80 backdrop-blur-sm hover:text-cyan sm:hidden"
         >
           <Activity size={11} strokeWidth={2} />
         </button>
@@ -129,7 +127,7 @@ export default function ParticipantTile({
 
       {volume != null && onVolumeChange && (
         <div
-          className={`absolute right-2 bottom-2 z-10 flex items-center gap-1.5 border border-line2 bg-bg/80 px-1.5 py-1 backdrop-blur-sm transition-opacity ${
+          className={`absolute right-2 bottom-2 z-10 flex items-center gap-1.5 rounded-md bg-[#0a0e18]/70 px-1.5 py-1 backdrop-blur-sm transition-opacity ${
             volume === 0 ? "opacity-100" : "opacity-0 group-hover:opacity-100"
           }`}
         >

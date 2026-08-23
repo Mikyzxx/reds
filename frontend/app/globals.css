@@ -1,25 +1,28 @@
 @import "tailwindcss";
 
+/* Tema claro "Ejecutivo": formal, índigo sobrio sobre neutros fríos.
+ * Se conservan los nombres de token originales (cyan, panel, fg…) para no
+ * tocar cada clase del código: `cyan` es ahora el color de acento (índigo). */
 @theme {
-  --color-bg: #0a0d12;
-  --color-panel: #0c1017;
-  --color-panel2: #0e131b;
-  --color-field: #0a0f15;
-  --color-line: #161d27;
-  --color-line2: #1c2530;
-  --color-cyan: #00e5ff;
-  --color-cyan-hi: #7df3ff;
-  --color-red: #ff2e63;
-  --color-red-hi: #ff5c85;
-  --color-purple: #b48bff;
-  --color-amber: #ffb300;
-  --color-green: #3ddc84;
-  --color-fg: #e2ebf2;
-  --color-fg2: #7d8b99;
-  --color-fg3: #4a5866;
+  --color-bg: #f4f5f7;
+  --color-panel: #ffffff;
+  --color-panel2: #ffffff;
+  --color-field: #ffffff;
+  --color-line: #e4e8ee;
+  --color-line2: #dbe0e8;
+  --color-cyan: #33479e; /* acento principal (índigo) */
+  --color-cyan-hi: #263678; /* acento hover (más oscuro, tema claro) */
+  --color-red: #c0334f;
+  --color-red-hi: #b4325a;
+  --color-purple: #7a5cb8;
+  --color-amber: #9a6a00;
+  --color-green: #1f8a5c;
+  --color-fg: #1c2433;
+  --color-fg2: #5b6675;
+  --color-fg3: #8a93a3;
 
-  --font-sans: var(--font-grotesk), sans-serif;
-  --font-mono: var(--font-jbmono), monospace;
+  --font-sans: var(--font-plex), sans-serif;
+  --font-mono: var(--font-plexmono), monospace;
 
   --animate-nexapulse: nexapulse 2s infinite;
 
@@ -44,7 +47,7 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #1c2530;
+  background: #d3d8e0;
   border-radius: 4px;
 }
 ::-webkit-scrollbar-track {
@@ -60,15 +63,14 @@ body {
   }
 }
 
-/* el selector nativo de fecha necesita saber que el tema es oscuro para que el
-   icono del calendario y el popup no salgan en blanco */
+/* el selector nativo de fecha debe usar la paleta clara del tema */
 input[type="date"] {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
-/* rejilla de fondo cyberpunk (login) */
+/* rejilla de fondo sutil (login) — versión índigo muy tenue del tema claro */
 .nexa-grid-bg {
-  background-image: linear-gradient(rgba(0, 229, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(0, 229, 255, 0.04) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(51, 71, 158, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(51, 71, 158, 0.035) 1px, transparent 1px);
   background-size: 48px 48px;
 }

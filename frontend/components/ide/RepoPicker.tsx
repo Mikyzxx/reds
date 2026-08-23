@@ -48,16 +48,14 @@ export default function RepoPicker({
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-line px-4 py-4 sm:px-6">
-        <span className="font-mono text-[10px] tracking-[3px] text-cyan">
-          MÓDULO 04 · IDE
-        </span>
+        <span className="text-xs font-semibold text-cyan">IDE</span>
         <span className="text-sm font-bold">Selecciona un repositorio</span>
         <div className="ml-auto flex items-center gap-2.5">
           {avatarUrl ? (
             <img
               src={avatarUrl}
               alt={login ?? "GitHub"}
-              className="h-6 w-6 border border-cyan/30"
+              className="h-6 w-6 rounded-full border border-line2"
             />
           ) : (
             <Github size={16} className="text-cyan" />
@@ -74,30 +72,30 @@ export default function RepoPicker({
       </div>
 
       <div className="border-b border-line px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-2 border border-line2 bg-field px-3 py-2">
+        <div className="flex items-center gap-2 rounded-lg border border-line2 bg-field px-3 py-2">
           <Search size={13} className="text-fg3" />
           <input
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder="Filtrar repositorios…"
-            className="w-full bg-transparent font-mono text-xs text-fg outline-none placeholder:text-fg3"
+            className="w-full bg-transparent text-[13px] text-fg outline-none placeholder:text-fg3"
           />
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-6">
         {error && (
-          <div className="border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
+          <div className="rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi">
             {error}
           </div>
         )}
         {!repos && !error && (
-          <div className="animate-nexapulse py-8 text-center font-mono text-[11px] tracking-[2px] text-fg3">
-            CARGANDO REPOSITORIOS…
+          <div className="animate-nexapulse py-8 text-center text-xs font-medium text-fg3">
+            Cargando repositorios…
           </div>
         )}
         {repos && visible.length === 0 && (
-          <div className="py-8 text-center font-mono text-[11px] text-fg3">
+          <div className="py-8 text-center text-xs text-fg3">
             Sin resultados
           </div>
         )}

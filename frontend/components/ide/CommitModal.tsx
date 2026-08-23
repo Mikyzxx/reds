@@ -32,11 +32,11 @@ export default function CommitModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-bg/80">
-      <div className="w-[480px] max-w-[90vw] border border-line2 bg-panel">
+      <div className="w-[480px] max-w-[90vw] rounded-xl border border-line bg-panel shadow-[0_8px_24px_rgba(16,24,40,.12)]">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
           <GitCommitHorizontal size={14} className="text-cyan" />
-          <span className="font-mono text-[11px] tracking-[2px] text-fg">
-            COMMIT &amp; PUSH
+          <span className="text-[13px] font-semibold text-fg">
+            Commit y push
           </span>
           <button
             onClick={onClose}
@@ -71,26 +71,26 @@ export default function CommitModal({
             placeholder="Mensaje del commit…"
             rows={3}
             autoFocus
-            className="w-full resize-none border border-line2 bg-field px-3 py-2 font-mono text-xs text-fg outline-none placeholder:text-fg3 focus:border-cyan/50"
+            className="w-full resize-none rounded-lg border border-line2 bg-field px-3 py-2 text-[13px] text-fg outline-none placeholder:text-fg3 focus:border-cyan"
           />
           {error && (
-            <div className="mt-2 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[10px] text-red-hi">
+            <div className="mt-2 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi">
               {error}
             </div>
           )}
           <div className="mt-3 flex justify-end gap-2">
             <button
               onClick={onClose}
-              className="cursor-pointer border border-line2 px-4 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:text-fg"
+              className="cursor-pointer rounded-lg border border-line2 bg-panel px-4 py-2 text-[13px] font-medium text-fg2 hover:text-fg"
             >
-              CANCELAR
+              Cancelar
             </button>
             <button
               onClick={() => onCommit(message.trim(), [...selected])}
               disabled={!canCommit}
-              className="cursor-pointer border border-cyan/60 bg-cyan/10 px-4 py-2 font-mono text-[10px] tracking-[2px] text-cyan hover:bg-cyan/20 disabled:cursor-default disabled:opacity-40"
+              className="cursor-pointer rounded-lg bg-cyan px-4 py-2 text-[13px] font-semibold text-white hover:bg-cyan-hi disabled:cursor-default disabled:opacity-40"
             >
-              {busy ? "ENVIANDO…" : `COMMIT (${selected.size})`}
+              {busy ? "Enviando…" : `Commit (${selected.size})`}
             </button>
           </div>
         </div>

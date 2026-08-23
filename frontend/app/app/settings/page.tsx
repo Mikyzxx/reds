@@ -14,7 +14,7 @@ import {
 } from "@/lib/avSettings";
 
 const SELECT_CLS =
-  "w-full cursor-pointer border border-line2 bg-field px-2.5 py-2 font-mono text-[12px] text-fg outline-none focus:border-cyan/50";
+  "w-full cursor-pointer rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none focus:border-cyan";
 
 /** Nombre presentable de un dispositivo (sin permiso el label viene vacío). */
 function deviceLabel(d: MediaDeviceInfo, index: number, kind: string) {
@@ -181,19 +181,19 @@ export default function SettingsPage() {
       <header className="flex items-center gap-4 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div>
           <div className="text-xl font-bold">Ajustes</div>
-          <div className="mt-0.5 font-mono text-[11px] text-fg2">
-            voz y video · entrada / salida
+          <div className="mt-0.5 text-xs text-fg3">
+            Voz y video · entrada / salida
           </div>
         </div>
       </header>
 
       <div className="flex-1 overflow-auto p-4 sm:p-7">
-        <div className="flex max-w-md flex-col gap-7 border border-line2 bg-panel2 p-6">
+        <div className="flex max-w-md flex-col gap-7 rounded-xl border border-line bg-panel2 p-6 shadow-[0_1px_2px_rgba(16,24,40,.05)]">
           {/* ENTRADA — micrófono */}
           <section className="flex flex-col gap-2.5">
-            <label className="flex items-center gap-1.5 font-mono text-[10px] tracking-[2px] text-fg2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">
               <Mic size={11} strokeWidth={2} className="text-cyan/60" />
-              ENTRADA — MICRÓFONO
+              Entrada — micrófono
             </label>
             <select
               value={settings.audioInput}
@@ -208,15 +208,15 @@ export default function SettingsPage() {
               ))}
             </select>
             {micError ? (
-              <div className="border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
-                ✕ No se pudo acceder al micrófono. Revisa permisos.
+              <div className="rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi">
+                No se pudo acceder al micrófono. Revisa permisos.
               </div>
             ) : (
               <div className="flex items-center gap-2.5">
-                <span className="font-mono text-[9px] tracking-[2px] text-fg3">
-                  NIVEL
+                <span className="text-[11px] font-medium text-fg3">
+                  Nivel
                 </span>
-                <div className="h-[6px] flex-1 border border-line2 bg-field">
+                <div className="h-[6px] flex-1 overflow-hidden rounded-full border border-line2 bg-field">
                   <div
                     className="h-full bg-cyan transition-[width] duration-75"
                     style={{ width: `${micLevel}%` }}
@@ -228,9 +228,9 @@ export default function SettingsPage() {
 
           {/* SALIDA — altavoces */}
           <section className="flex flex-col gap-2.5">
-            <label className="flex items-center gap-1.5 font-mono text-[10px] tracking-[2px] text-fg2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">
               <Volume2 size={11} strokeWidth={2} className="text-cyan/60" />
-              SALIDA — ALTAVOCES
+              Salida — altavoces
             </label>
             {sinkSelectionSupported() ? (
               <div className="flex gap-2">
@@ -249,13 +249,13 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={playTestSound}
-                  className="flex-none cursor-pointer border border-line2 px-4 font-mono text-[11px] tracking-wide text-fg2 hover:border-cyan/50 hover:text-cyan"
+                  className="flex-none cursor-pointer rounded-lg border border-line2 bg-panel px-4 text-[13px] font-medium text-fg2 hover:text-fg"
                 >
-                  PROBAR
+                  Probar
                 </button>
               </div>
             ) : (
-              <div className="border border-line2 bg-field px-3 py-2 font-mono text-[11px] text-fg3">
+              <div className="rounded-lg border border-line2 bg-field px-3 py-2 text-xs text-fg3">
                 Tu navegador no permite elegir el dispositivo de salida.
               </div>
             )}
@@ -263,9 +263,9 @@ export default function SettingsPage() {
 
           {/* CÁMARA */}
           <section className="flex flex-col gap-2.5">
-            <label className="flex items-center gap-1.5 font-mono text-[10px] tracking-[2px] text-fg2">
+            <label className="flex items-center gap-1.5 text-[11px] font-semibold text-fg3">
               <Camera size={11} strokeWidth={2} className="text-cyan/60" />
-              CÁMARA
+              Cámara
             </label>
             <div className="flex gap-2">
               <select
@@ -283,13 +283,13 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={togglePreview}
-                className={`flex-none cursor-pointer border px-4 font-mono text-[11px] tracking-wide ${
+                className={`flex-none cursor-pointer rounded-lg border px-4 text-[13px] font-medium ${
                   previewStream
-                    ? "border-cyan/50 bg-cyan/10 text-cyan"
-                    : "border-line2 text-fg2 hover:border-cyan/50 hover:text-cyan"
+                    ? "border-cyan/40 bg-cyan/10 text-cyan"
+                    : "border-line2 bg-panel text-fg2 hover:text-fg"
                 }`}
               >
-                {previewStream ? "CERRAR" : "VISTA PREVIA"}
+                {previewStream ? "Cerrar" : "Vista previa"}
               </button>
             </div>
             {previewStream && (
@@ -298,12 +298,12 @@ export default function SettingsPage() {
                 autoPlay
                 playsInline
                 muted
-                className="aspect-video w-full border border-line2 bg-field object-cover"
+                className="aspect-video w-full rounded-lg border border-line2 bg-field object-cover"
               />
             )}
           </section>
 
-          <p className="font-mono text-[10px] leading-relaxed text-fg3">
+          <p className="text-xs leading-relaxed text-fg3">
             Los cambios se guardan al instante y se aplican también a la
             llamada activa.
           </p>

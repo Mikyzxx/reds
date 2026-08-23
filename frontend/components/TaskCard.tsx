@@ -64,11 +64,11 @@ export default function TaskCard({
 
   if (editing) {
     return (
-      <div className="border border-cyan/40 bg-panel2 p-3">
+      <div className="rounded-lg border border-cyan/40 bg-panel2 p-3 shadow-[0_1px_2px_rgba(16,24,40,.05)]">
         <TaskForm
           members={members}
           initial={task}
-          submitLabel="GUARDAR"
+          submitLabel="Guardar"
           onSubmit={onSave}
           onCancel={onCancelEdit}
         />
@@ -87,13 +87,10 @@ export default function TaskCard({
       onDragEnd={onDragEnd}
       onDragOver={onDragOver}
       onDrop={onDrop}
-      className={`group relative flex cursor-grab flex-col gap-2 border border-line2 bg-panel2 p-3 transition hover:border-cyan/40 active:cursor-grabbing ${
+      className={`group relative flex cursor-grab flex-col gap-2 rounded-lg border border-line bg-panel2 p-3 shadow-[0_1px_2px_rgba(16,24,40,.05)] transition hover:border-cyan/40 active:cursor-grabbing ${
         dragging ? "opacity-40" : ""
       }`}
     >
-      <span
-        className={`absolute top-0 bottom-0 left-0 w-[2px] ${priority.bar}`}
-      />
       <div className="flex items-start gap-2">
         <GripVertical
           size={13}
@@ -113,9 +110,9 @@ export default function TaskCard({
               <ArrowRightLeft size={12} strokeWidth={1.75} />
             </button>
             {moveOpen && (
-              <div className="absolute top-full right-0 z-20 mt-1 flex w-40 flex-col border border-line2 bg-panel2 py-1 shadow-[0_0_16px_rgba(0,0,0,.5)]">
-                <span className="px-3 py-1 font-mono text-[9px] tracking-[2px] text-fg3">
-                  MOVER A
+              <div className="absolute top-full right-0 z-20 mt-1 flex w-40 flex-col rounded-lg border border-line2 bg-panel2 py-1 shadow-[0_8px_24px_rgba(16,24,40,.12)]">
+                <span className="px-3 py-1 text-[10px] font-semibold text-fg3">
+                  Mover a
                 </span>
                 {COLUMNS.filter((c) => c.status !== task.status).map((c) => (
                   <button
@@ -124,9 +121,9 @@ export default function TaskCard({
                       setMoveOpen(false);
                       onMove(c.status);
                     }}
-                    className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-left font-mono text-[10px] tracking-wide hover:bg-cyan/10 ${c.text}`}
+                    className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-left text-[12px] font-medium hover:bg-cyan/10 ${c.text}`}
                   >
-                    <span className={`h-1.5 w-1.5 ${c.dot}`} />
+                    <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
                     {c.label}
                   </button>
                 ))}
@@ -158,15 +155,15 @@ export default function TaskCard({
 
       <div className="flex flex-wrap items-center gap-2 pl-[21px]">
         <span
-          className={`border px-1.5 py-0.5 font-mono text-[9px] tracking-[1px] ${priority.chip}`}
+          className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${priority.chip}`}
         >
           {priority.label}
         </span>
         {range && (
           <span
             title={late ? "Fecha de fin pasada" : "Fechas de la tarea"}
-            className={`flex items-center gap-1 border px-1.5 py-0.5 font-mono text-[9px] ${
-              late ? "border-red/40 text-red-hi" : "border-line2 text-fg2"
+            className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+              late ? "bg-red/10 text-red-hi" : "text-fg3"
             }`}
           >
             <CalendarDays size={9} strokeWidth={2} />
@@ -178,16 +175,16 @@ export default function TaskCard({
             <>
               <span
                 title={task.assignee.display_name}
-                className="flex h-[20px] w-[20px] items-center justify-center border border-line2 bg-[#131a24] font-mono text-[9px] text-fg2"
+                className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-cyan/10 text-[9px] font-semibold text-cyan"
               >
                 {task.assignee.initials}
               </span>
-              <span className="max-w-[90px] truncate font-mono text-[9px] text-fg3">
+              <span className="max-w-[90px] truncate text-[10px] text-fg3">
                 {task.assignee.display_name}
               </span>
             </>
           ) : (
-            <span className="font-mono text-[9px] text-fg3">sin asignar</span>
+            <span className="text-[10px] text-fg3">Sin asignar</span>
           )}
         </span>
       </div>

@@ -244,7 +244,7 @@ export default function PlannerPage() {
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-4 py-4 sm:px-7 sm:py-5">
         <div className="min-w-0">
           <div className="text-xl font-bold">Planner</div>
-          <div className="mt-0.5 font-mono text-[11px] text-fg2">
+          <div className="mt-0.5 text-xs text-fg3">
             {tasks
               ? `${tasks.length} tareas · arrastra las tarjetas entre columnas`
               : "cargando…"}
@@ -257,16 +257,16 @@ export default function PlannerPage() {
           onClick={() =>
             setCreatingIn((v) => (v === "pendiente" ? null : "pendiente"))
           }
-          className="flex flex-none cursor-pointer items-center gap-1.5 bg-cyan px-4 py-[9px] font-mono text-[11px] font-semibold tracking-wide text-[#04121a] hover:bg-cyan-hi"
+          className="flex flex-none cursor-pointer items-center gap-1.5 rounded-lg bg-cyan px-4 py-[9px] text-[13px] font-semibold text-white hover:bg-cyan-hi"
         >
           <Plus size={13} strokeWidth={2.5} />
-          TAREA
+          Nueva tarea
         </button>
       </header>
 
       {error && (
-        <div className="mx-4 mt-4 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi sm:mx-7">
-          ✕ {error}
+        <div className="mx-4 mt-4 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi sm:mx-7">
+          {error}
         </div>
       )}
 
@@ -289,18 +289,16 @@ export default function PlannerPage() {
                 e.preventDefault();
                 drop(col.status);
               }}
-              className={`flex min-h-0 w-[80vw] flex-none snap-center flex-col border bg-panel/40 sm:w-auto sm:flex-initial ${
+              className={`flex min-h-0 w-[80vw] flex-none snap-center flex-col rounded-xl border bg-bg sm:w-auto sm:flex-initial ${
                 dropIndex !== null ? col.ring : "border-line"
               }`}
             >
               <div className="flex items-center gap-2 border-b border-line px-3 py-2.5">
-                <span className={`h-1.5 w-1.5 ${col.dot}`} />
-                <span
-                  className={`font-mono text-[10px] tracking-[2px] ${col.text}`}
-                >
+                <span className={`h-2 w-2 rounded-full ${col.dot}`} />
+                <span className={`text-xs font-semibold ${col.text}`}>
                   {col.label}
                 </span>
-                <span className="font-mono text-[10px] text-fg3">
+                <span className="rounded-full bg-line/60 px-2 py-px text-[10px] font-medium text-fg3">
                   {items.length}
                 </span>
                 <button
@@ -316,10 +314,10 @@ export default function PlannerPage() {
 
               <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2.5">
                 {creatingIn === col.status && (
-                  <div className="border border-cyan/40 bg-panel2 p-3">
+                  <div className="rounded-lg border border-cyan/40 bg-panel2 p-3">
                     <TaskForm
                       members={members}
-                      submitLabel="CREAR"
+                      submitLabel="Crear"
                       onSubmit={(values) => createTask(col.status, values)}
                       onCancel={() => setCreatingIn(null)}
                     />

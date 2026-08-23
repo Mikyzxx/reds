@@ -78,8 +78,8 @@ export default function DeviceMenuButton({
           setOpen((v) => !v);
           if (!open) void refresh();
         }}
-        className={`flex h-full cursor-pointer items-center border px-1.5 hover:border-cyan ${
-          open ? "border-cyan bg-cyan/15 text-cyan" : className
+        className={`flex h-full cursor-pointer items-center rounded-r-lg border bg-panel px-1.5 hover:border-cyan ${
+          open ? "border-cyan/40 bg-cyan/10 text-cyan" : className
         }`}
       >
         <ChevronUp
@@ -90,10 +90,10 @@ export default function DeviceMenuButton({
       </button>
 
       {open && (
-        <div className="fixed inset-x-2 bottom-20 z-50 border border-line2 bg-panel2 py-1 shadow-[0_0_24px_rgba(0,229,255,.12)] sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-full sm:mb-2 sm:w-64">
+        <div className="fixed inset-x-2 bottom-20 z-50 rounded-lg border border-line2 bg-panel2 py-1 shadow-[0_8px_24px_rgba(16,24,40,.12)] sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-full sm:mb-2 sm:w-64">
           {visible.map((kind) => (
             <div key={kind}>
-              <div className="px-3 pt-2.5 pb-1 font-mono text-[9px] tracking-[2px] text-fg3">
+              <div className="px-3 pt-2.5 pb-1 text-[10px] font-semibold text-fg3">
                 {TITLES[kind]}
               </div>
               {[
@@ -112,7 +112,7 @@ export default function DeviceMenuButton({
                       setAvSetting(kind, d.deviceId);
                       setSettings(getAvSettings());
                     }}
-                    className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left font-mono text-[11px] hover:bg-cyan/10 ${
+                    className={`flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-left text-[12px] hover:bg-cyan/10 ${
                       selected ? "text-cyan" : "text-fg2 hover:text-fg"
                     }`}
                   >

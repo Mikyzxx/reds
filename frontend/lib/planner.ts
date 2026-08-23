@@ -13,7 +13,7 @@ export const COLUMNS: {
 }[] = [
   {
     status: "pendiente",
-    label: "PENDIENTE",
+    label: "Pendiente",
     dot: "bg-fg3",
     text: "text-fg2",
     ring: "border-fg3/50",
@@ -21,7 +21,7 @@ export const COLUMNS: {
   },
   {
     status: "en_progreso",
-    label: "EN PROGRESO",
+    label: "En progreso",
     dot: "bg-cyan",
     text: "text-cyan",
     ring: "border-cyan/50",
@@ -29,7 +29,7 @@ export const COLUMNS: {
   },
   {
     status: "en_prueba",
-    label: "EN PRUEBA",
+    label: "En prueba",
     dot: "bg-amber",
     text: "text-amber",
     ring: "border-amber/50",
@@ -37,7 +37,7 @@ export const COLUMNS: {
   },
   {
     status: "terminado",
-    label: "TERMINADO",
+    label: "Terminado",
     dot: "bg-green",
     text: "text-green",
     ring: "border-green/50",
@@ -57,9 +57,9 @@ export const PRIORITIES: {
   chip: string;
   bar: string;
 }[] = [
-  { value: "alta", label: "ALTA", chip: "border-red/40 text-red-hi", bar: "bg-red" },
-  { value: "media", label: "MEDIA", chip: "border-amber/40 text-amber", bar: "bg-amber" },
-  { value: "baja", label: "BAJA", chip: "border-line2 text-fg3", bar: "bg-fg3" },
+  { value: "alta", label: "Alta", chip: "bg-red/10 text-red-hi", bar: "bg-red" },
+  { value: "media", label: "Media", chip: "bg-amber/10 text-amber", bar: "bg-amber" },
+  { value: "baja", label: "Baja", chip: "bg-bg text-fg2", bar: "bg-fg3" },
 ];
 
 export function priorityMeta(priority: TaskPriority) {

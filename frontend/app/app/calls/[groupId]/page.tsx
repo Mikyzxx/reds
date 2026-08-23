@@ -210,15 +210,15 @@ export default function CallRoomPage({
         <span className="text-base font-bold">
           Sala · {group?.name ?? `#${groupId}`}
         </span>
-        <span className="font-mono text-[11px] text-fg2">
-          {status === "connecting" && "CONECTANDO…"}
+        <span className="text-xs font-medium text-fg2">
+          {status === "connecting" && "Conectando…"}
           {status === "connected" &&
-            `EN VIVO · ${total} participante${total === 1 ? "" : "s"}`}
-          {status === "error" && "DESCONECTADO"}
+            `En vivo · ${total} participante${total === 1 ? "" : "s"}`}
+          {status === "error" && "Desconectado"}
         </span>
         <button
           onClick={copyLink}
-          className="ml-auto flex cursor-pointer items-center gap-1.5 border border-line2 px-3.5 py-[7px] font-mono text-[10px] tracking-wide text-fg2 hover:border-cyan hover:text-cyan"
+          className="ml-auto flex cursor-pointer items-center gap-1.5 rounded-lg border border-line2 bg-panel px-3.5 py-[7px] text-xs font-medium text-fg2 hover:border-cyan hover:text-cyan"
         >
           {copied ? (
             <Check size={12} strokeWidth={2.5} className="text-green" />
@@ -226,14 +226,14 @@ export default function CallRoomPage({
             <Link2 size={12} strokeWidth={2} />
           )}
           <span className="hidden sm:inline">
-            {copied ? "COPIADO" : "COPIAR ENLACE"}
+            {copied ? "Copiado" : "Copiar enlace"}
           </span>
         </button>
       </div>
 
       {error && (
-        <div className="mb-3 border border-red/40 bg-red/10 px-3 py-2 font-mono text-[11px] text-red-hi">
-          ✕ {error}
+        <div className="mb-3 rounded-lg border border-red/30 bg-red/10 px-3.5 py-2.5 text-xs font-medium text-red-hi">
+          {error}
         </div>
       )}
 
@@ -242,7 +242,7 @@ export default function CallRoomPage({
           {shareActive ? (
             <ShareStage
               stream={shareStream}
-              ownerLabel={sharing ? "TÚ" : (sharingPeer?.displayName ?? "").toUpperCase()}
+              ownerLabel={sharing ? "Tú" : (sharingPeer?.displayName ?? "")}
               sampleStats={shareTrack ? sampleStats : null}
               volume={
                 !sharing && (shareStream?.getAudioTracks().length ?? 0) > 0
@@ -263,8 +263,8 @@ export default function CallRoomPage({
             >
               {tiles}
               {peers.length === 0 && status === "connected" && (
-                <div className="flex items-center justify-center border border-dashed border-line2 font-mono text-[11px] text-fg3">
-                  esperando a que alguien más entre…
+                <div className="flex items-center justify-center rounded-xl border border-dashed border-line2 text-xs text-fg3">
+                  Esperando a que alguien más entre…
                 </div>
               )}
             </div>
@@ -288,10 +288,10 @@ export default function CallRoomPage({
           <button
             onClick={toggleMic}
             title="Micrófono"
-            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
+            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-l-lg border py-3 text-xs font-semibold hover:border-cyan sm:w-24 ${
               micOn
-                ? "border-line2 bg-transparent text-[#b9c6d2]"
-                : "border-red/50 bg-red/10 text-red-hi"
+                ? "border-line2 bg-panel text-fg"
+                : "border-red/40 bg-red/10 text-red-hi"
             }`}
           >
             {micOn ? (
@@ -299,7 +299,7 @@ export default function CallRoomPage({
             ) : (
               <MicOff size={13} strokeWidth={2} />
             )}
-            <span className="hidden sm:inline">MIC</span>
+            <span className="hidden sm:inline">Mic</span>
           </button>
           <DeviceMenuButton
             kinds={["audioInput", "audioOutput"]}
@@ -310,10 +310,10 @@ export default function CallRoomPage({
           <button
             onClick={toggleCam}
             title="Cámara"
-            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
+            className={`flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-l-lg border py-3 text-xs font-semibold hover:border-cyan sm:w-24 ${
               camOn
-                ? "border-line2 bg-transparent text-[#b9c6d2]"
-                : "border-red/50 bg-red/10 text-red-hi"
+                ? "border-line2 bg-panel text-fg"
+                : "border-red/40 bg-red/10 text-red-hi"
             }`}
           >
             {camOn ? (
@@ -321,7 +321,7 @@ export default function CallRoomPage({
             ) : (
               <VideoOff size={13} strokeWidth={2} />
             )}
-            <span className="hidden sm:inline">CÁM</span>
+            <span className="hidden sm:inline">Cámara</span>
           </button>
           <DeviceMenuButton
             kinds={["videoInput"]}
@@ -337,31 +337,31 @@ export default function CallRoomPage({
                 ? `${sharingPeer.displayName} está compartiendo`
                 : "Compartir pantalla"
             }
-            className={`flex cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-3 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
               sharing
-                ? "w-12 border-cyan bg-cyan/15 text-cyan hover:bg-cyan/25 sm:w-[190px]"
-                : "w-12 border-line2 text-[#b9c6d2] hover:border-cyan sm:w-[130px]"
+                ? "w-12 border-cyan/30 bg-cyan/10 text-cyan hover:bg-cyan/20 sm:w-[190px]"
+                : "w-12 border-line2 bg-panel text-fg hover:border-cyan sm:w-[130px]"
             }`}
           >
             <MonitorUp size={13} strokeWidth={2} />
             <span className="hidden sm:inline">
-              {sharing ? "DEJAR DE COMPARTIR" : "COMPARTIR"}
+              {sharing ? "Dejar de compartir" : "Compartir"}
             </span>
           </button>
         )}
         <button
           onClick={() => setChatOpenLocal((v) => !v)}
           title="Chat de la sala"
-          className={`relative flex w-12 cursor-pointer items-center justify-center gap-1.5 border py-3 font-mono text-[11px] tracking-wide hover:border-cyan sm:w-24 ${
+          className={`relative flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-lg border py-3 text-xs font-semibold hover:border-cyan sm:w-24 ${
             chatOpen
-              ? "border-cyan bg-cyan/15 text-cyan"
-              : "border-line2 bg-transparent text-[#b9c6d2]"
+              ? "border-cyan/30 bg-cyan/10 text-cyan"
+              : "border-line2 bg-panel text-fg"
           }`}
         >
           <MessageSquare size={13} strokeWidth={2} />
-          <span className="hidden sm:inline">CHAT</span>
+          <span className="hidden sm:inline">Chat</span>
           {chatUnread > 0 && !chatOpen && (
-            <span className="absolute -top-1.5 -right-1.5 bg-cyan px-1.5 py-px font-mono text-[9px] font-semibold text-[#04121a]">
+            <span className="absolute -top-1.5 -right-1.5 rounded-full bg-cyan px-1.5 py-px text-[9px] font-bold text-white">
               {chatUnread}
             </span>
           )}
@@ -372,10 +372,10 @@ export default function CallRoomPage({
             router.push("/app/calls");
           }}
           title="Salir de la llamada"
-          className="flex w-12 cursor-pointer items-center justify-center gap-1.5 border border-red bg-red py-3 font-mono text-[11px] tracking-wide text-white hover:bg-red-hi sm:w-24"
+          className="flex w-12 cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-red py-3 text-xs font-semibold text-white shadow-[0_1px_3px_rgba(192,51,79,.3)] hover:bg-red-hi sm:w-24"
         >
           <PhoneOff size={13} strokeWidth={2} />
-          <span className="hidden sm:inline">SALIR</span>
+          <span className="hidden sm:inline">Salir</span>
         </button>
       </div>
     </div>

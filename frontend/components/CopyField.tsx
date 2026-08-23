@@ -49,7 +49,7 @@ export default function CopyField({
     <div className="flex min-w-0">
       <span
         title={value}
-        className="min-w-0 flex-1 truncate border border-line2 border-r-0 bg-field px-2.5 py-2 font-mono text-[12px] text-fg"
+        className="min-w-0 flex-1 truncate rounded-l-lg border border-line2 border-r-0 bg-field px-2.5 py-2 font-mono text-[12px] text-fg"
       >
         {value}
       </span>

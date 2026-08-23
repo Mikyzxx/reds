@@ -5,7 +5,7 @@ import { FileWarning } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useIsMobile } from "@/hooks/useMediaQuery";
 
-export const NEXA_THEME = "nexa-dark";
+export const NEXA_THEME = "nexa-light";
 
 /** Tema + diagnósticos. Cada archivo abierto es un modelo suelto (sin tsconfig
  * ni node_modules), así que la validación semántica de TS/JS marcaría en rojo
@@ -29,29 +29,29 @@ export function configureMonaco(monaco: Monaco) {
 
 export function defineNexaTheme(monaco: Monaco) {
   monaco.editor.defineTheme(NEXA_THEME, {
-    base: "vs-dark",
+    base: "vs",
     inherit: true,
     rules: [
-      { token: "keyword", foreground: "00e5ff" },
-      { token: "string", foreground: "3ddc84" },
-      { token: "number", foreground: "ffb300" },
-      { token: "comment", foreground: "4a5866", fontStyle: "italic" },
-      { token: "type", foreground: "b48bff" },
+      { token: "keyword", foreground: "33479e" },
+      { token: "string", foreground: "1a7f4b" },
+      { token: "number", foreground: "b45309" },
+      { token: "comment", foreground: "8a94a3", fontStyle: "italic" },
+      { token: "type", foreground: "7c3aed" },
     ],
     colors: {
-      "editor.background": "#0a0d12",
-      "editor.foreground": "#e2ebf2",
-      "editor.lineHighlightBackground": "#0e131b",
-      "editorLineNumber.foreground": "#4a5866",
-      "editorLineNumber.activeForeground": "#7d8b99",
-      "editorCursor.foreground": "#00e5ff",
-      "editor.selectionBackground": "#00e5ff33",
-      "editorIndentGuide.background1": "#161d27",
-      "editorWidget.background": "#0c1017",
-      "editorWidget.border": "#1c2530",
-      "input.background": "#0a0f15",
-      "scrollbarSlider.background": "#1c253080",
-      "scrollbarSlider.hoverBackground": "#1c2530",
+      "editor.background": "#ffffff",
+      "editor.foreground": "#1c2430",
+      "editor.lineHighlightBackground": "#f4f5f7",
+      "editorLineNumber.foreground": "#a3adbb",
+      "editorLineNumber.activeForeground": "#5c6675",
+      "editorCursor.foreground": "#33479e",
+      "editor.selectionBackground": "#33479e26",
+      "editorIndentGuide.background1": "#e4e8ee",
+      "editorWidget.background": "#ffffff",
+      "editorWidget.border": "#dbe0e8",
+      "input.background": "#ffffff",
+      "scrollbarSlider.background": "#dbe0e880",
+      "scrollbarSlider.hoverBackground": "#dbe0e8",
     },
   });
 }
@@ -100,16 +100,17 @@ function ImageViewer({
       <img
         src={`data:${mime};base64,${base64}`}
         alt={path}
-        className="max-h-[85%] max-w-full border border-line2 bg-panel2 object-contain"
+        className="max-h-[85%] max-w-full rounded-lg border border-line2 bg-panel2 object-contain"
         style={{
           backgroundImage:
-            "linear-gradient(45deg, #161d27 25%, transparent 25%, transparent 75%, #161d27 75%), linear-gradient(45deg, #161d27 25%, transparent 25%, transparent 75%, #161d27 75%)",
+            "linear-gradient(45deg, #e4e8ee 25%, transparent 25%, transparent 75%, #e4e8ee 75%), linear-gradient(45deg, #e4e8ee 25%, transparent 25%, transparent 75%, #e4e8ee 75%)",
           backgroundSize: "16px 16px",
           backgroundPosition: "0 0, 8px 8px",
         }}
       />
-      <span className="font-mono text-[10px] tracking-[2px] text-fg3">
-        {path.split("/").pop()} · {formatBytes(size)} · solo lectura
+      <span className="text-[11px] text-fg3">
+        <span className="font-mono">{path.split("/").pop()}</span> ·{" "}
+        {formatBytes(size)} · solo lectura
       </span>
     </div>
   );
@@ -145,10 +146,10 @@ export default function CodeEditor({
     return (
       <div className="flex h-full flex-col items-center justify-center gap-3 text-fg3">
         <FileWarning size={28} strokeWidth={1.5} />
-        <span className="font-mono text-[11px] tracking-[2px]">
+        <span className="text-xs font-medium">
           {notEditable === "binary"
-            ? "ARCHIVO BINARIO — NO EDITABLE"
-            : "ARCHIVO DEMASIADO GRANDE (>1 MB)"}
+            ? "Archivo binario — no editable"
+            : "Archivo demasiado grande (>1 MB)"}
         </span>
       </div>
     );
@@ -173,8 +174,8 @@ export default function CodeEditor({
           : EDITOR_OPTIONS
       }
       loading={
-        <span className="animate-nexapulse font-mono text-[11px] tracking-[2px] text-cyan">
-          CARGANDO EDITOR…
+        <span className="animate-nexapulse text-xs font-medium text-fg3">
+          Cargando editor…
         </span>
       }
     />

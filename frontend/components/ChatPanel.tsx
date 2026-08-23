@@ -66,14 +66,14 @@ function Attachment({
         <img
           src={mediaSrc(attachment)}
           alt={attachment.name}
-          className="max-h-40 max-w-full border border-line2 object-contain hover:border-cyan/50"
+          className="max-h-40 max-w-full rounded-lg border border-line2 object-contain hover:border-cyan/50"
         />
       </button>
     );
   }
   if (isVideo(attachment)) {
     return (
-      <div className="border border-line2">
+      <div className="rounded-lg border border-line2">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
         <video
           src={mediaSrc(attachment)}
@@ -82,7 +82,7 @@ function Attachment({
           className="max-h-40 w-full bg-black"
         />
         <div className="flex items-center gap-2 bg-field px-2 py-1">
-          <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-fg2">
+          <span className="min-w-0 flex-1 truncate text-[11px] text-fg2">
             {attachment.name} · {formatBytes(attachment.size)}
           </span>
           <button
@@ -109,13 +109,13 @@ function Attachment({
     <a
       href={downloadHref(attachment)}
       download={attachment.name}
-      className="flex items-center gap-2 border border-line2 bg-field px-2.5 py-2 hover:border-cyan/50"
+      className="flex items-center gap-2 rounded-lg border border-line2 bg-field px-2.5 py-2 hover:border-cyan/50"
     >
       <Icon size={14} strokeWidth={1.75} className="flex-none text-cyan/70" />
-      <span className="min-w-0 flex-1 truncate font-mono text-[11px] text-fg">
+      <span className="min-w-0 flex-1 truncate text-[12px] text-fg">
         {attachment.name}
       </span>
-      <span className="flex-none font-mono text-[9px] text-fg3">
+      <span className="flex-none text-[10px] text-fg3">
         {formatBytes(attachment.size)}
       </span>
     </a>
@@ -153,17 +153,17 @@ function Lightbox({
         className="flex flex-none items-center gap-3 border-b border-line bg-panel px-4 py-2.5"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="min-w-0 truncate font-mono text-[11px] text-fg">
+        <span className="min-w-0 truncate text-[12px] text-fg">
           {attachment.name}
         </span>
-        <span className="flex-none font-mono text-[10px] text-fg3">
+        <span className="flex-none text-[11px] text-fg3">
           {formatBytes(attachment.size)}
         </span>
         <div className="ml-auto flex flex-none items-center gap-2">
           <button
             onClick={goFullscreen}
             title="Pantalla completa"
-            className="cursor-pointer border border-line2 p-1.5 text-fg2 hover:border-cyan hover:text-cyan"
+            className="cursor-pointer rounded-lg border border-line2 p-1.5 text-fg2 hover:border-cyan hover:text-cyan"
           >
             <Maximize2 size={13} strokeWidth={2} />
           </button>
@@ -171,14 +171,14 @@ function Lightbox({
             href={downloadHref(attachment)}
             download={attachment.name}
             title="Descargar"
-            className="border border-line2 p-1.5 text-fg2 hover:border-cyan hover:text-cyan"
+            className="rounded-lg border border-line2 p-1.5 text-fg2 hover:border-cyan hover:text-cyan"
           >
             <Download size={13} strokeWidth={2} />
           </a>
           <button
             onClick={onClose}
             title="Cerrar (Esc)"
-            className="cursor-pointer border border-line2 p-1.5 text-fg2 hover:border-red hover:text-red"
+            className="cursor-pointer rounded-lg border border-line2 p-1.5 text-fg2 hover:border-red hover:text-red"
           >
             <X size={13} strokeWidth={2} />
           </button>
@@ -294,19 +294,19 @@ export default function ChatPanel({
   return (
     <div
       {...getRootProps()}
-      className="fixed inset-0 z-50 flex flex-col border border-line2 bg-panel2 sm:relative sm:inset-auto sm:z-auto sm:w-[300px] sm:flex-none"
+      className="fixed inset-0 z-50 flex flex-col border border-line bg-panel2 sm:relative sm:inset-auto sm:z-auto sm:w-[300px] sm:flex-none sm:rounded-xl sm:shadow-[0_1px_2px_rgba(16,24,40,.05)]"
     >
       <input {...getInputProps()} />
       {isDragActive && (
         <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center border-2 border-dashed border-cyan bg-cyan/10">
-          <span className="font-mono text-[10px] tracking-[3px] text-cyan">
-            SUELTA EL ARCHIVO AQUÍ
+          <span className="text-xs font-semibold text-cyan">
+            Suelta el archivo aquí
           </span>
         </div>
       )}
       <div className="flex flex-none items-center gap-2 border-b border-line px-3 py-2.5">
-        <span className="font-mono text-[10px] tracking-[3px] text-cyan">
-          CHAT
+        <span className="text-[13px] font-semibold text-fg">
+          Chat de la sala
         </span>
         <button
           onClick={onClose}
@@ -323,8 +323,8 @@ export default function ChatPanel({
         className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
       >
         {messages.length === 0 && (
-          <div className="py-6 text-center font-mono text-[10px] tracking-[2px] text-fg3">
-            SIN MENSAJES AÚN
+          <div className="py-6 text-center text-xs text-fg3">
+            Sin mensajes aún
           </div>
         )}
         {messages.map((m) => {
@@ -337,19 +337,19 @@ export default function ChatPanel({
                   <img
                     src={assetUrl(m.avatarUrl)}
                     alt={m.displayName}
-                    className="h-5 w-5 flex-none border border-cyan/30 object-cover"
+                    className="h-5 w-5 flex-none rounded-full border border-line2 object-cover"
                   />
                 ) : (
-                  <span className="flex h-5 w-5 flex-none items-center justify-center border border-cyan/30 bg-cyan/10 font-mono text-[8px] text-cyan">
+                  <span className="flex h-5 w-5 flex-none items-center justify-center rounded-full bg-cyan/10 text-[8px] font-semibold text-cyan">
                     {m.initials}
                   </span>
                 )}
                 <span
-                  className={`truncate font-mono text-[10px] ${mine ? "text-cyan" : "text-fg2"}`}
+                  className={`truncate text-[11px] font-semibold ${mine ? "text-cyan" : "text-fg2"}`}
                 >
                   {mine ? "tú" : m.displayName}
                 </span>
-                <span className="ml-auto flex-none font-mono text-[9px] text-fg3">
+                <span className="ml-auto flex-none text-[10px] text-fg3">
                   {formatTime(m.createdAt)}
                 </span>
               </div>
@@ -370,23 +370,23 @@ export default function ChatPanel({
 
       <div className="flex-none border-t border-line px-3 py-2.5">
         {error && (
-          <div className="mb-2 border border-red/40 bg-red/10 px-2 py-1.5 font-mono text-[10px] text-red-hi">
+          <div className="mb-2 rounded-lg border border-red/30 bg-red/10 px-2.5 py-1.5 text-[11px] font-medium text-red-hi">
             ✕ {error}
           </div>
         )}
         {pendingFile && (
-          <div className="mb-2 border border-line2 bg-field">
+          <div className="mb-2 rounded-lg border border-line2 bg-field">
             <div className="flex items-center gap-2 px-2 py-1.5">
               <Paperclip size={11} className="flex-none text-cyan/70" />
-              <span className="min-w-0 flex-1 truncate font-mono text-[10px] text-fg2">
+              <span className="min-w-0 flex-1 truncate text-[11px] text-fg2">
                 {pendingFile.name}
               </span>
               {uploadPct != null ? (
-                <span className="flex-none font-mono text-[9px] text-cyan">
+                <span className="flex-none text-[10px] font-medium text-cyan">
                   {uploadPct}%
                 </span>
               ) : (
-                <span className="flex-none font-mono text-[9px] text-fg3">
+                <span className="flex-none text-[10px] text-fg3">
                   {formatBytes(pendingFile.size)}
                 </span>
               )}
@@ -413,7 +413,7 @@ export default function ChatPanel({
             onClick={open}
             disabled={busy}
             title="Adjuntar archivo"
-            className="flex-none cursor-pointer border border-line2 p-2 text-fg2 hover:border-cyan hover:text-cyan disabled:opacity-40"
+            className="flex-none cursor-pointer rounded-lg border border-line2 p-2 text-fg2 hover:border-cyan hover:text-cyan disabled:opacity-40"
           >
             <Paperclip size={13} strokeWidth={2} />
           </button>
@@ -427,13 +427,13 @@ export default function ChatPanel({
               }
             }}
             placeholder="Escribe un mensaje…"
-            className="min-w-0 flex-1 border border-line2 bg-field px-2.5 py-2 font-mono text-[12px] text-fg outline-none placeholder:text-fg3 focus:border-cyan/50"
+            className="min-w-0 flex-1 rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none placeholder:text-fg3 focus:border-cyan"
           />
           <button
             onClick={() => void submit()}
             disabled={busy || (!text.trim() && !pendingFile)}
             title="Enviar"
-            className="flex-none cursor-pointer border border-cyan/60 bg-cyan/10 p-2 text-cyan hover:bg-cyan/20 disabled:cursor-default disabled:border-line2 disabled:bg-transparent disabled:text-fg3"
+            className="flex-none cursor-pointer rounded-lg bg-cyan p-2 text-white hover:bg-cyan-hi disabled:cursor-default disabled:bg-line disabled:text-fg3"
           >
             <Send size={13} strokeWidth={2} />
           </button>

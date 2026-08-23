@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
 import "./globals.css";
 
-const grotesk = Space_Grotesk({
+const plex = IBM_Plex_Sans({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
-  variable: "--font-grotesk",
+  variable: "--font-plex",
 });
 
-const jbmono = JetBrains_Mono({
+const plexmono = IBM_Plex_Mono({
   subsets: ["latin"],
   weight: ["400", "500", "600"],
-  variable: "--font-jbmono",
+  variable: "--font-plexmono",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +25,7 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body
-        className={`${grotesk.variable} ${jbmono.variable} bg-bg font-sans text-fg antialiased`}
+        className={`${plex.variable} ${plexmono.variable} bg-bg font-sans text-fg antialiased`}
       >
         {children}
       </body>

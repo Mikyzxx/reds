@@ -14,7 +14,7 @@ export interface TaskFormValues {
 }
 
 const INPUT =
-  "w-full border border-line2 bg-field px-2.5 py-2 font-mono text-[12px] text-fg outline-none focus:border-cyan/50";
+  "w-full rounded-lg border border-line2 bg-field px-2.5 py-2 text-[13px] text-fg outline-none focus:border-cyan";
 
 /** Campos compartidos por el alta y la edición de tarjetas del planner. */
 export default function TaskForm({
@@ -109,8 +109,8 @@ export default function TaskForm({
       </div>
       <div className="flex gap-2">
         <label className="flex flex-1 flex-col gap-1">
-          <span className="font-mono text-[9px] tracking-[2px] text-fg3">
-            INICIO
+          <span className="text-[11px] font-semibold text-fg3">
+            Inicio
           </span>
           <input
             type="date"
@@ -120,8 +120,8 @@ export default function TaskForm({
           />
         </label>
         <label className="flex flex-1 flex-col gap-1">
-          <span className="font-mono text-[9px] tracking-[2px] text-fg3">
-            FIN
+          <span className="text-[11px] font-semibold text-fg3">
+            Fin
           </span>
           <input
             type="date"
@@ -133,24 +133,24 @@ export default function TaskForm({
         </label>
       </div>
       {badRange && (
-        <div className="font-mono text-[10px] text-red-hi">
-          ✕ La fecha de fin no puede ser anterior a la de inicio
+        <div className="text-[11px] font-medium text-red-hi">
+          La fecha de fin no puede ser anterior a la de inicio
         </div>
       )}
       <div className="flex gap-2">
         <button
           type="submit"
           disabled={saving || !title.trim() || badRange}
-          className="flex-1 cursor-pointer bg-cyan px-3 py-2 font-mono text-[10px] font-semibold tracking-[2px] text-[#04121a] hover:bg-cyan-hi disabled:cursor-not-allowed disabled:opacity-40"
+          className="flex-1 cursor-pointer rounded-lg bg-cyan px-3 py-2 text-[12px] font-semibold text-white hover:bg-cyan-hi disabled:cursor-not-allowed disabled:opacity-40"
         >
-          {saving ? "GUARDANDO…" : submitLabel}
+          {saving ? "Guardando…" : submitLabel}
         </button>
         <button
           type="button"
           onClick={onCancel}
-          className="cursor-pointer border border-line2 px-3 py-2 font-mono text-[10px] tracking-[2px] text-fg2 hover:text-fg"
+          className="cursor-pointer rounded-lg border border-line2 px-3 py-2 text-[12px] font-medium text-fg2 hover:text-fg"
         >
-          CANCELAR
+          Cancelar
         </button>
       </div>
     </form>
