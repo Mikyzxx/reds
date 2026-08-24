@@ -69,19 +69,19 @@ function registerAppProtocol() {
 /** Permisos de medios: solo para nuestro propio origen. */
 function configurePermissions(ses) {
   const ALLOWED = new Set(["media", "display-capture", "clipboard-sanitized-write"]);
-  const fromApp = (url) => {
-    try {
-      return new URL(url).origin === APP_ORIGIN;
-    } catch {
-      return false;
-    }
-  };
+  // Ojo: no usar new URL(url).origin aquí — en Node los esquemas no especiales
+  // (app://) devuelven "null" como origen y se denegaría todo.
+  const fromApp = (url) =>
+    url === APP_ORIGIN || url.startsWith(APP_ORIGIN + "/");
 
   ses.setPermissionRequestHandler((contents, permission, callback) => {
     callback(ALLOWED.has(permission) && fromApp(contents.getURL()));
   });
+  // Electron serializa el origen como URL completa ("app://nexa/", con barra
+  // final); sin normalizarla el check falla y enumerateDevices() devuelve los
+  // dispositivos sin label/deviceId (la lista de micros/cámaras sale vacía).
   ses.setPermissionCheckHandler((_contents, permission, origin) =>
-    ALLOWED.has(permission) && origin === APP_ORIGIN,
+    ALLOWED.has(permission) && origin.replace(/\/$/, "") === APP_ORIGIN,
   );
 
   // Sin este handler getDisplayMedia falla en Electron. En macOS delegamos en
