@@ -1,0 +1,57 @@
+# NEXA en Docker: frontend (Next.js) + backend (FastAPI) + Postgres.
+# El navegador solo habla con el frontend (puerto 3000); Next proxya /api y /ws
+# al backend por la red interna del compose (http://backend:8000).
+#
+#   docker compose up --build
+#   → http://localhost:3000  (demo@nexa.dev / demo1234)
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: nexa
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-nexa}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexa -d appdb"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        # Obligatorio: el backend crea tablas y hace seed en el startup y no
+        # reintenta la conexión si la DB aún no está lista.
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://nexa:${DB_PASSWORD:-nexa}@db:5432/appdb
+      SECRET_KEY: ${SECRET_KEY:-cambia-esto-en-produccion}
+      # zeroconf no sirve en una red bridge (sin multicast hacia la LAN).
+      MDNS_ENABLED: "0"
+      # OAuth de GitHub para el IDE (opcional; se leen del .env del compose).
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
+    volumes:
+      - uploads:/app/uploads
+    # Solo comunicación interna; descomentar para atacar la API directamente.
+    # ports:
+    #   - "8000:8000"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        BACKEND_URL: http://backend:8000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:
+  uploads:

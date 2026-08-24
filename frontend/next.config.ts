@@ -18,6 +18,9 @@ const nextConfig: NextConfig = DESKTOP
       images: { unoptimized: true },
     }
   : {
+      // Build autocontenido (.next/standalone) para la imagen Docker; no afecta
+      // a `next dev` ni al flujo de escritorio (rama DESKTOP de arriba).
+      output: "standalone",
       experimental: {
         // El proxy buffea el body en memoria; el default (10MB) rompería las
         // subidas de adjuntos del chat (límite propio: 1GB).
