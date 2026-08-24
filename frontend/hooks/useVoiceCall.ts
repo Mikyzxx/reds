@@ -184,6 +184,9 @@ export function useVoiceCall(groupId: number | null) {
   );
   // shareStreamId anunciado por cada peer (accesible desde ontrack)
   const shareIdsRef = useRef<Map<number, string | null>>(new Map());
+  // última sesión (epoch del backend) conocida de cada peer: permite descartar
+  // señales de una sesión ya reemplazada (peer-left tardío tras un refresh)
+  const peerSessionsRef = useRef<Map<number, number>>(new Map());
   const analysersRef = useRef<Map<number | "self", AnalyserNode>>(new Map());
   const audioCtxRef = useRef<AudioContext | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
@@ -476,11 +479,43 @@ export function useVoiceCall(groupId: number | null) {
     videoStreams: [],
   });
 
+  /** Destruye todo el estado de un peer: PC, <audio>, analizador y su tile.
+   * Se usa al irse y también al detectar una sesión nueva del mismo usuario
+   * (refresh): su PC vieja tiene el DTLS ya establecido y no puede aceptar la
+   * offer de la conexión nueva, hay que recrearla desde cero. Los volúmenes
+   * por peer (peerVolumesRef) se conservan: el ontrack nuevo los reaplica. */
+  const destroyPeer = useCallback((userId: number) => {
+    entriesRef.current.get(userId)?.pc.close();
+    entriesRef.current.delete(userId);
+    audioElsRef.current.get(userId)?.forEach((a) => {
+      a.srcObject = null;
+      a.remove();
+    });
+    audioElsRef.current.delete(userId);
+    shareIdsRef.current.delete(userId);
+    analysersRef.current.delete(userId);
+    setPeers((prev) => prev.filter((p) => p.userId !== userId));
+  }, []);
+
   const handleMessage = useCallback(
     async (msg: SignalMessage) => {
       switch (msg.type) {
         case "peers": {
           const infos = msg.peers as PeerInfo[];
+          infos.forEach((p) => {
+            // entry previa de una sesión distinta: destruirla antes de crear
+            // la nueva (tras dropPeerConnections no debería quedar ninguna,
+            // pero así el handler es robusto por sí mismo)
+            if (
+              entriesRef.current.has(p.userId) &&
+              peerSessionsRef.current.get(p.userId) !== p.session
+            ) {
+              destroyPeer(p.userId);
+            }
+            if (p.session !== undefined) {
+              peerSessionsRef.current.set(p.userId, p.session);
+            }
+          });
           infos.forEach((p) => shareIdsRef.current.set(p.userId, p.shareStreamId));
           setPeers(infos.map(asCallPeer));
           const elapsed = msg.elapsedSeconds as number | undefined;
@@ -497,6 +532,12 @@ export function useVoiceCall(groupId: number | null) {
         }
         case "peer-joined": {
           const info = msg.peer as PeerInfo;
+          // si ya teníamos una PC hacia este usuario, su sesión anterior murió
+          // sin peer-left (refresh): destruirla y esperar su offer nueva
+          if (entriesRef.current.has(info.userId)) destroyPeer(info.userId);
+          if (info.session !== undefined) {
+            peerSessionsRef.current.set(info.userId, info.session);
+          }
           shareIdsRef.current.set(info.userId, info.shareStreamId);
           setPeers((prev) => [
             ...prev.filter((p) => p.userId !== info.userId),
@@ -508,16 +549,15 @@ export function useVoiceCall(groupId: number | null) {
         }
         case "peer-left": {
           const userId = msg.userId as number;
-          entriesRef.current.get(userId)?.pc.close();
-          entriesRef.current.delete(userId);
-          audioElsRef.current.get(userId)?.forEach((a) => {
-            a.srcObject = null;
-            a.remove();
-          });
-          audioElsRef.current.delete(userId);
-          shareIdsRef.current.delete(userId);
-          analysersRef.current.delete(userId);
-          setPeers((prev) => prev.filter((p) => p.userId !== userId));
+          const session = msg.session as number | undefined;
+          const known = peerSessionsRef.current.get(userId);
+          // peer-left tardío de una sesión ya reemplazada (el usuario refrescó
+          // y su join nuevo llegó antes): no tocar la PC nueva
+          if (session !== undefined && known !== undefined && session !== known) {
+            break;
+          }
+          destroyPeer(userId);
+          peerSessionsRef.current.delete(userId);
           playSound("salida"); // alguien salió
           break;
         }
@@ -564,6 +604,18 @@ export function useVoiceCall(groupId: number | null) {
         }
         case "offer": {
           const from = msg.from as number;
+          const session = msg.session as number | undefined;
+          if (session !== undefined) {
+            // offer de una sesión distinta a la de la PC que tenemos (el
+            // peer-left del refresh se perdió o aún no llegó): recrearla
+            if (
+              entriesRef.current.has(from) &&
+              peerSessionsRef.current.get(from) !== session
+            ) {
+              destroyPeer(from);
+            }
+            peerSessionsRef.current.set(from, session);
+          }
           const entry = createEntry(from);
           const { pc } = entry;
           const collision =
@@ -580,7 +632,14 @@ export function useVoiceCall(groupId: number | null) {
           break;
         }
         case "answer": {
-          const entry = entriesRef.current.get(msg.from as number);
+          const from = msg.from as number;
+          const session = msg.session as number | undefined;
+          const known = peerSessionsRef.current.get(from);
+          // answer de una sesión reemplazada: descartarla
+          if (session !== undefined && known !== undefined && session !== known) {
+            break;
+          }
+          const entry = entriesRef.current.get(from);
           if (entry && entry.pc.signalingState === "have-local-offer") {
             await entry.pc.setRemoteDescription({
               type: "answer",
@@ -591,7 +650,14 @@ export function useVoiceCall(groupId: number | null) {
           break;
         }
         case "ice-candidate": {
-          const entry = entriesRef.current.get(msg.from as number);
+          const from = msg.from as number;
+          const session = msg.session as number | undefined;
+          const known = peerSessionsRef.current.get(from);
+          // candidato de una sesión reemplazada: descartarlo
+          if (session !== undefined && known !== undefined && session !== known) {
+            break;
+          }
+          const entry = entriesRef.current.get(from);
           if (entry && msg.candidate) {
             const candidate = msg.candidate as RTCIceCandidateInit;
             // sin descripción remota todavía addIceCandidate falla: encolar
@@ -630,7 +696,7 @@ export function useVoiceCall(groupId: number | null) {
         }
       }
     },
-    [createEntry, send, updatePeer, flushCandidates],
+    [createEntry, destroyPeer, send, updatePeer, flushCandidates],
   );
 
   // conexión: micrófono + websocket
@@ -651,6 +717,12 @@ export function useVoiceCall(groupId: number | null) {
     let retry = 0;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let pingTimer: ReturnType<typeof setInterval> | null = null;
+
+    // En Safari/iOS un refresh puede no mandar el close frame del WS: cerrarlo
+    // a mano acelera que el servidor libere la plaza. Solo mejora la latencia;
+    // la correctitud ante refresh la da el epoch de sesión del backend.
+    const onPageHide = () => wsRef.current?.close(1000);
+    window.addEventListener("pagehide", onPageHide);
 
     /** Cierres definitivos: reintentar no arreglaría nada. */
     const fatalClose: Record<number, string> = {
@@ -675,6 +747,7 @@ export function useVoiceCall(groupId: number | null) {
       );
       audioElsRef.current.clear();
       shareIdsRef.current.clear();
+      peerSessionsRef.current.clear();
       // el analyser "self" sigue siendo válido: solo se van los de los peers
       analysersRef.current.forEach((_, key) => {
         if (key !== "self") analysersRef.current.delete(key);
@@ -714,11 +787,17 @@ export function useVoiceCall(groupId: number | null) {
       };
 
       ws.onmessage = (e) => {
+        let msg: SignalMessage;
         try {
-          handleMessage(JSON.parse(e.data));
+          msg = JSON.parse(e.data);
         } catch {
-          /* mensaje no-JSON, ignorar */
+          return; // mensaje no-JSON, ignorar
         }
+        // sin este catch un setRemoteDescription fallido (p. ej. una offer
+        // sobre una PC obsoleta) abortaría la negociación en silencio
+        handleMessage(msg).catch((err) => {
+          console.error("[llamada] error procesando", msg.type, err);
+        });
       };
 
       ws.onclose = (e) => {
@@ -800,6 +879,7 @@ export function useVoiceCall(groupId: number | null) {
     return () => {
       cancelled = true;
       closedRef.current = true;
+      window.removeEventListener("pagehide", onPageHide);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pingTimer) clearInterval(pingTimer);
       ws?.close();
@@ -814,6 +894,7 @@ export function useVoiceCall(groupId: number | null) {
       );
       audioElsRef.current.clear();
       shareIdsRef.current.clear();
+      peerSessionsRef.current.clear();
       analysersRef.current.clear();
       for (const ref of [micStreamRef, camStreamRef, screenStreamRef]) {
         ref.current?.getTracks().forEach((t) => t.stop());

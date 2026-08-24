@@ -6,8 +6,9 @@ glare). El servidor solo hace relay de offer/answer/ice-candidate al `target`.
 """
 
 import asyncio
+import itertools
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
@@ -38,6 +39,10 @@ FORCE_ACTIONS = {
 }
 
 
+# Contador monotónico de sesiones (un solo proceso, ver Dockerfile sin --workers)
+_session_counter = itertools.count(1)
+
+
 @dataclass
 class Participant:
     ws: WebSocket
@@ -50,6 +55,10 @@ class Participant:
     share_stream_id: str | None = None
     # rol en la sala, leído al conectar (owner | admin | member)
     role: str = "member"
+    # epoch de sesión: distingue conexiones sucesivas del mismo usuario (p. ej.
+    # tras un refresh). Los clientes lo usan para descartar señalización de una
+    # sesión ya reemplazada, venga en el orden que venga.
+    session: int = field(default_factory=lambda: next(_session_counter))
 
     def info(self) -> dict:
         return {
@@ -61,6 +70,7 @@ class Participant:
             "camOn": self.cam_on,
             "shareStreamId": self.share_stream_id,
             "role": self.role,
+            "session": self.session,
         }
 
 
@@ -295,8 +305,17 @@ async def call_ws(ws: WebSocket, group_id: int, token: str = ""):
     # una sola conexión por usuario y sala
     previous = room_manager.get(group_id, user_id)
     if previous is not None:
-        await previous.ws.close(code=4409)
+        # Reemplazo (refresh / otra pestaña): avisar peer-left ANTES del join
+        # nuevo para que los demás destruyan su RTCPeerConnection vieja. Sin
+        # esto la offer del reconectado aterriza sobre una PC con DTLS ya
+        # establecido y la renegociación falla. No se cierra la CallSession
+        # aquí: el usuario sigue en la llamada, solo cambia de socket.
         room_manager.leave(group_id, user_id)
+        await _broadcast(
+            group_id,
+            {"type": "peer-left", "userId": user_id, "session": previous.session},
+        )
+        await previous.ws.close(code=4409)
     elif room_manager.participant_count(group_id) >= MAX_CALL_PARTICIPANTS:
         # reconectar no cuenta como plaza nueva (rama de arriba), así que aquí
         # solo caen los que de verdad entran a una sala llena
@@ -347,6 +366,8 @@ async def call_ws(ws: WebSocket, group_id: int, token: str = ""):
                 target = room_manager.get(group_id, msg.get("target"))
                 if target is not None:
                     msg["from"] = user.id
+                    # sesión del emisor: el receptor descarta señales obsoletas
+                    msg["session"] = me.session
                     await _send(target, msg)
             elif kind in ("mute", "unmute"):
                 me.muted = kind == "mute"
@@ -402,7 +423,11 @@ async def call_ws(ws: WebSocket, group_id: int, token: str = ""):
         # otra conexión pudo habernos reemplazado; solo salir si seguimos siendo nosotros
         if room_manager.get(group_id, user_id) is me:
             room_manager.leave(group_id, user_id)
-            await _broadcast(group_id, {"type": "peer-left", "userId": user.id})
+            await _broadcast(
+                group_id,
+                {"type": "peer-left", "userId": user.id, "session": me.session},
+                exclude=user.id,
+            )
             finished = _leave_session(group_id, user.id)
             await _publish_call_state(group_id)
             if finished is not None:

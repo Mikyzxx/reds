@@ -67,4 +67,7 @@ export interface PeerInfo {
   camOn: boolean;
   shareStreamId: string | null;
   role: GroupRole;
+  // epoch de sesión del backend: distingue conexiones sucesivas del mismo
+  // usuario (refresh) para descartar señalización de sesiones reemplazadas
+  session?: number;
 }
