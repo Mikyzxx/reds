@@ -48,8 +48,9 @@ ALLOWED_ORIGINS = list(dict.fromkeys(CORS_ORIGINS + EXTRA_ORIGINS))
 app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
-    # subdominios de noria.dev, túneles ngrok y previews de Vercel
-    allow_origin_regex=r"https://([a-z0-9-]+\.)*noria\.dev|https://.*\.(ngrok(-free)?\.(app|dev|io)|vercel\.app)",
+    # Acepta cualquier origen (con allow_credentials no vale el "*" literal,
+    # el regex hace que se devuelva el origen concreto de cada petición).
+    allow_origin_regex=r".*",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
