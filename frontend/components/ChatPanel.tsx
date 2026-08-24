@@ -727,23 +727,45 @@ function IconAction({
   );
 }
 
-/** Resalta las @menciones dentro del texto del mensaje. */
+/** Resalta las @menciones y convierte URLs en enlaces (nueva pestaña). */
 function Body({ text }: { text: string }) {
-  const parts = text.split(/(@[\p{L}0-9_]+)/u);
+  const parts = text.split(/(@[\p{L}0-9_]+|https?:\/\/\S+|www\.\S+)/u);
   return (
     <>
-      {parts.map((part, i) =>
-        part.startsWith("@") ? (
-          <span
-            key={i}
-            className="rounded bg-cyan/12 px-0.5 font-medium text-cyan"
-          >
-            {part}
-          </span>
-        ) : (
-          <span key={i}>{part}</span>
-        ),
-      )}
+      {parts.map((part, i) => {
+        if (part.startsWith("@")) {
+          return (
+            <span
+              key={i}
+              className="rounded bg-cyan/12 px-0.5 font-medium text-cyan"
+            >
+              {part}
+            </span>
+          );
+        }
+        if (/^(https?:\/\/|www\.)/.test(part)) {
+          // puntuación final (".", ")", "…") suele ser del texto, no del enlace
+          const match = part.match(/[.,;:!?)\]}»"']+$/);
+          const url = match ? part.slice(0, -match[0].length) : part;
+          const trailing = match ? match[0] : "";
+          const href = url.startsWith("www.") ? `https://${url}` : url;
+          return (
+            <span key={i}>
+              <a
+                href={href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="break-all text-cyan underline decoration-cyan/40 underline-offset-2 hover:decoration-cyan"
+              >
+                {url}
+              </a>
+              {trailing}
+            </span>
+          );
+        }
+        return <span key={i}>{part}</span>;
+      })}
     </>
   );
 }
