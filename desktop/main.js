@@ -152,9 +152,26 @@ function pickSource(sources) {
  * nuevo mientras corre reutiliza la promesa en curso. */
 let scanInFlight = null;
 
+/** Un backend en Docker en esta misma máquina no puede anunciarse por mDNS
+ * (la red bridge no saca multicast a la LAN), pero sí publica su puerto en
+ * localhost: se sondea /api/health directamente y se valida el campo
+ * `service` para no confundirlo con cualquier otra cosa en el 8000. */
+async function probeLocalServer() {
+  try {
+    const res = await fetch("http://127.0.0.1:8000/api/health", {
+      signal: AbortSignal.timeout(1500),
+    });
+    const body = await res.json();
+    if (body?.service !== "nexa-api") return null;
+    return { name: "NEXA (este equipo)", url: "http://localhost:8000" };
+  } catch {
+    return null;
+  }
+}
+
 function scanLanServers() {
   if (scanInFlight) return scanInFlight;
-  scanInFlight = new Promise((resolve) => {
+  const mdnsScan = new Promise((resolve) => {
     let bonjour;
     try {
       const { Bonjour } = require("bonjour-service");
@@ -174,9 +191,12 @@ function scanLanServers() {
       bonjour.destroy();
       resolve([...found.values()]);
     }, 2500);
-  }).finally(() => {
-    scanInFlight = null;
   });
+  scanInFlight = Promise.all([probeLocalServer(), mdnsScan])
+    .then(([local, lan]) => (local ? [local, ...lan] : lan))
+    .finally(() => {
+      scanInFlight = null;
+    });
   return scanInFlight;
 }
 

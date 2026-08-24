@@ -36,11 +36,15 @@ npm run lint     # eslint
 ### Docker (frontend + backend + Postgres)
 
 ```bash
-docker compose up -d --build   # http://localhost:3000; backend not published (internal network only)
+docker compose up -d --build   # http://localhost:3000; backend also on :8000 (for the desktop app)
 docker compose down            # -v also wipes pgdata/uploads volumes
+scripts/docker-up.sh --build   # compose up + host-side mDNS announce (for desktop discovery from other LAN machines)
+scripts/anunciar-mdns.sh       # just the announce, if the stack is already up
 ```
 
-Compose specifics: the backend has no DB-retry logic, so `depends_on: db: condition: service_healthy` is required; `MDNS_ENABLED=0` (no multicast on bridge networks); `BACKEND_URL=http://backend:8000` is a **build ARG** of `frontend/Dockerfile` because `output: "standalone"` serializes rewrites at build time (rebuild the frontend image if it changes). Uploads persist in the `uploads` volume at `/app/uploads`.
+The desktop app's "Buscar en mi red" also probes `localhost:8000/api/health` directly (`probeLocalServer` in `desktop/main.js`), so a dockerized backend on the same machine is found with no announce at all.
+
+Compose specifics: the backend has no DB-retry logic, so `depends_on: db: condition: service_healthy` is required; `MDNS_ENABLED=0` because the container's mDNS can't work (bridge networks drop multicast and the container would advertise its internal IP) — hence the host-side announce script above; `BACKEND_URL=http://backend:8000` is a **build ARG** of `frontend/Dockerfile` because `output: "standalone"` serializes rewrites at build time (rebuild the frontend image if it changes). Uploads persist in the `uploads` volume at `/app/uploads`.
 
 ### Escritorio (Electron, `desktop/`)
 

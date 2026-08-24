@@ -38,9 +38,13 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3000}
     volumes:
       - uploads:/app/uploads
-    # Solo comunicación interna; descomentar para atacar la API directamente.
-    # ports:
-    #   - "8000:8000"
+    # Publicado para la app de escritorio, que habla directo con el backend
+    # (campo "Servidor de tu equipo"). El navegador web sigue entrando solo
+    # por el frontend (3000). Nota: "Buscar en mi red" usa mDNS y el anuncio
+    # no puede salir del contenedor (sin multicast en bridge) — anúncialo
+    # desde el host: ver «Docker» en el README.
+    ports:
+      - "8000:8000"
 
   frontend:
     build:

@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState, useSyncExternalStore } from "react";
-import { ArrowRight, KeyRound, Mail, Server } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, KeyRound, Mail, Server } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import ServerDiscovery from "@/components/ServerDiscovery";
@@ -15,6 +15,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // Solo escritorio: ahí el backend no va embebido en el build y se pide aquí.
@@ -68,19 +69,17 @@ export default function LoginPage() {
                   <Server size={12} strokeWidth={2} className="text-fg3" />
                   Servidor de tu equipo
                 </label>
-                <input
-                  value={server}
-                  onChange={(e) => setServer(e.target.value)}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder="nexa.tu-equipo.com"
-                  className="w-full rounded-lg border border-line2 bg-field px-3.5 py-[11px] text-[13px] text-fg outline-none focus:border-cyan"
-                />
-                <span className="text-[11px] text-fg3">
-                  La dirección que te compartió tu equipo. Se recuerda para la
-                  próxima vez.
-                </span>
-                <ServerDiscovery onPick={setServer} />
+                <div className="relative">
+                  <input
+                    value={server}
+                    onChange={(e) => setServer(e.target.value)}
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="nexa.tu-equipo.com"
+                    className="w-full rounded-lg border border-line2 bg-field py-[11px] pl-3.5 pr-11 text-[13px] text-fg outline-none focus:border-cyan"
+                  />
+                  <ServerDiscovery onPick={setServer} />
+                </div>
               </div>
             )}
             <div className="flex flex-col gap-1.5">
@@ -101,14 +100,28 @@ export default function LoginPage() {
                 <KeyRound size={12} strokeWidth={2} className="text-fg3" />
                 Contraseña
               </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete="current-password"
-                placeholder="••••••••"
-                className="w-full rounded-lg border border-line2 bg-field px-3.5 py-[11px] text-[13px] text-fg outline-none focus:border-cyan"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  placeholder="••••••••"
+                  className="w-full rounded-lg border border-line2 bg-field py-[11px] pl-3.5 pr-11 text-[13px] text-fg outline-none focus:border-cyan"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                  className="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3.5 text-fg3 transition hover:text-fg"
+                >
+                  {showPassword ? (
+                    <EyeOff size={16} strokeWidth={2} />
+                  ) : (
+                    <Eye size={16} strokeWidth={2} />
+                  )}
+                </button>
+              </div>
             </div>
 
             {error && (

@@ -39,9 +39,25 @@ docker compose up -d --build
 
 Abrir <http://localhost:3000>. El navegador solo habla con el frontend; Next
 proxea `/api` y `/ws` al backend por la red interna del compose
-(`http://backend:8000`), así que el puerto 8000 no se publica al host
-(descomenta su bloque `ports` en `docker-compose.yml` si necesitas atacar la
-API directamente).
+(`http://backend:8000`). El puerto 8000 también se publica al host para la
+**app de escritorio**, que habla directo con el backend.
+
+**App de escritorio contra el backend dockerizado**:
+
+- **Misma máquina**: nada que configurar — "Buscar en mi red" sondea además
+  `localhost:8000` y muestra «NEXA (este equipo)» automáticamente.
+- **Otras máquinas de la LAN**: el anuncio mDNS no puede salir del contenedor
+  (Docker Desktop no propaga multicast a la LAN, ni siquiera con host
+  networking), así que se emite desde el host. Todo en uno:
+
+  ```bash
+  scripts/docker-up.sh --build
+  ```
+
+  levanta el compose y deja el anuncio corriendo (Ctrl+C lo para; los
+  contenedores siguen). Si el stack ya está arriba, basta
+  `scripts/anunciar-mdns.sh`. Alternativa sin mDNS: escribir el servidor a
+  mano en el login (`http://<IP-del-host>:8000`).
 
 - **Datos persistentes**: volumen `pgdata` (base de datos) y `uploads`
   (avatares y adjuntos del chat). Sobreviven a `docker compose down`; se
