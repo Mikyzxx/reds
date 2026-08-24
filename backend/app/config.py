@@ -80,6 +80,14 @@ TURN_URLS = [u.strip() for u in os.getenv("TURN_URLS", "").split(",") if u.strip
 TURN_SECRET = os.getenv("TURN_SECRET", "")
 TURN_TTL_SECONDS = int(os.getenv("TURN_TTL_SECONDS", "3600"))
 
+# --- Descubrimiento en red local (mDNS/Bonjour) ---------------------------
+# El backend se anuncia como _nexa._tcp para que la app de escritorio pueda
+# encontrarlo con "Buscar en mi red" (ver discovery.py). En PaaS sin multicast
+# el anuncio falla en silencio; puede apagarse con MDNS_ENABLED=0.
+MDNS_ENABLED = os.getenv("MDNS_ENABLED", "1") not in {"0", "false", "no"}
+# Puerto anunciado: el del propio servidor (Railway/Render lo inyectan en PORT)
+MDNS_PORT = int(os.getenv("MDNS_PORT", os.getenv("PORT", "8000")))
+
 # La malla es P2P full-mesh: cada participante mantiene N-1 conexiones y sube su
 # vídeo N-1 veces, así que el ancho de banda de subida explota rápido.
 MAX_CALL_PARTICIPANTS = int(os.getenv("MAX_CALL_PARTICIPANTS", "6"))

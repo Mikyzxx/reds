@@ -5,8 +5,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import models  # noqa: F401 — registra los modelos en Base.metadata
 from . import presence, signaling
-from .config import AVATAR_DIR, CHAT_DIR, CORS_ORIGINS, STORAGE_BACKEND
+from .config import AVATAR_DIR, CHAT_DIR, CORS_ORIGINS, MDNS_ENABLED, STORAGE_BACKEND
 from .database import Base, SessionLocal, engine
+from .discovery import start_mdns, stop_mdns
 from .migrate import (
     backfill_invite_codes,
     backfill_owner_roles,
@@ -29,7 +30,10 @@ async def lifespan(app: FastAPI):
     backfill_invite_codes(engine)
     with SessionLocal() as db:
         seed(db)
+    if MDNS_ENABLED:
+        await start_mdns()
     yield
+    await stop_mdns()
 
 
 app = FastAPI(title="NEXA API", version="0.1.0", lifespan=lifespan)

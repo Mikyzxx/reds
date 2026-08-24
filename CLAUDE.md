@@ -37,8 +37,7 @@ npm run lint     # eslint
 
 ```bash
 cd desktop
-cp .env.example .env   # NEXA_API_URL = backend ya desplegado
-npm install
+npm install            # NEXA_API_URL opcional (.env): sin ella el login pide el servidor
 npm start              # exporta el frontend y abre la app
 npm run dist           # instalador en desktop/release/
 ```
@@ -54,7 +53,7 @@ Demo login: `demo@nexa.dev` / `demo1234` (also `luis@`, `ana@`, `dana@nexa.dev`,
 Two independent apps; the frontend **proxies** the backend so one origin serves everything:
 
 - `frontend/next.config.ts` rewrites `/api/*` and `/ws/*` → `http://127.0.0.1:8000` (override with `BACKEND_URL`). This makes a single `ngrok http 3000` tunnel serve app + API + WebRTC signaling.
-- `frontend/lib/api.ts` therefore uses same-origin URLs by default; `NEXT_PUBLIC_API_URL` switches to a direct backend (production on Vercel). `assetUrl()` must wrap any backend-served file path (`/api/avatars/…`, `/api/files/…`) so it works in both modes.
+- `frontend/lib/api.ts` therefore uses same-origin URLs by default; `NEXT_PUBLIC_API_URL` switches to a direct backend (production on Vercel). In the desktop app the backend URL is not embedded: the login shows a "Servidor de tu equipo" field (localStorage `nexa_server`), and `apiBase()` resolves it per request. `assetUrl()` must wrap any backend-served file path (`/api/avatars/…`, `/api/files/…`) so it works in both modes.
 
 ### Backend (`backend/app/`)
 

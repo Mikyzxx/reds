@@ -1,10 +1,15 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { ArrowRight, KeyRound, Mail } from "lucide-react";
+import { FormEvent, useState, useSyncExternalStore } from "react";
+import { ArrowRight, KeyRound, Mail, Server } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ServerDiscovery from "@/components/ServerDiscovery";
+import { getServerUrl, isDesktop, setServerUrl } from "@/lib/api";
 import { login } from "@/lib/auth";
+
+// isDesktop() no cambia durante la sesión: no hay nada que suscribir
+const noSub = () => () => {};
 
 export default function LoginPage() {
   const router = useRouter();
@@ -12,12 +17,22 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Solo escritorio: ahí el backend no va embebido en el build y se pide aquí.
+  // El snapshot de servidor (false) mantiene intacta la hidratación del
+  // export estático.
+  const desktop = useSyncExternalStore(noSub, isDesktop, () => false);
+  const [server, setServer] = useState(() => getServerUrl());
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setError(null);
+    if (desktop && !server.trim()) {
+      setError("Indica el servidor de tu equipo");
+      return;
+    }
+    setBusy(true);
     try {
+      if (desktop) setServerUrl(server);
       await login(email, password);
       router.replace("/app/calls");
     } catch (err) {
@@ -47,6 +62,27 @@ export default function LoginPage() {
           </div>
 
           <div className="flex flex-col gap-4">
+            {desktop && (
+              <div className="flex flex-col gap-1.5">
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-fg2">
+                  <Server size={12} strokeWidth={2} className="text-fg3" />
+                  Servidor de tu equipo
+                </label>
+                <input
+                  value={server}
+                  onChange={(e) => setServer(e.target.value)}
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder="nexa.tu-equipo.com"
+                  className="w-full rounded-lg border border-line2 bg-field px-3.5 py-[11px] text-[13px] text-fg outline-none focus:border-cyan"
+                />
+                <span className="text-[11px] text-fg3">
+                  La dirección que te compartió tu equipo. Se recuerda para la
+                  próxima vez.
+                </span>
+                <ServerDiscovery onPick={setServer} />
+              </div>
+            )}
             <div className="flex flex-col gap-1.5">
               <label className="flex items-center gap-1.5 text-xs font-semibold text-fg2">
                 <Mail size={12} strokeWidth={2} className="text-fg3" />

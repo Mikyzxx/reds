@@ -8,9 +8,16 @@ habla con un FastAPI ya desplegado.
 1. `scripts/export-frontend.mjs` construye el frontend con `DESKTOP=1`, lo que
    activa `output: "export"` en `frontend/next.config.ts` (sitio estático, sin
    servidor Next y por tanto sin el proxy `/api` · `/ws`).
-2. La URL del backend (`NEXA_API_URL`) se embebe en el build como
-   `NEXT_PUBLIC_API_URL`, que ya usaban `lib/api.ts` (axios, `wsBase()`,
-   `assetUrl()`).
+2. La URL del backend **no** necesita embeberse: el login pide el "servidor de
+   tu equipo" y `lib/api.ts` lo guarda en localStorage (`nexa_server`),
+   resolviendo la baseURL en cada petición (`apiBase()`). Si se define
+   `NEXA_API_URL` al exportar, se embebe como `NEXT_PUBLIC_API_URL` y actúa de
+   valor por defecto.
+3. **Buscar en mi red**: el backend se anuncia por mDNS como `_nexa._tcp`
+   (`backend/app/discovery.py`, apagable con `MDNS_ENABLED=0`); `main.js` lo
+   descubre con `bonjour-service` (IPC `discovery:scan`, expuesto como
+   `window.nexaDiscovery` en el preload) y el login lista los servidores
+   encontrados para rellenar el campo con un click.
 3. `main.js` sirve ese export desde el protocolo propio **`app://nexa`**, no
    desde `file://`: registrado como `standard` + `secure` mantiene un origen
    real, imprescindible para `localStorage` (`nexa_token`) y para el contexto
@@ -19,11 +26,12 @@ habla con un FastAPI ya desplegado.
 ## Configuración
 
 ```bash
-cp .env.example .env   # rellena NEXA_API_URL (y NEXA_WEB_URL si quieres)
 npm install
 ```
 
-`NEXA_API_URL` se embebe en el build: si cambia, hay que reexportar.
+No hace falta configurar nada: la app pide el servidor en el login. Para
+fijarlo de antemano, `cp .env.example .env` y rellena `NEXA_API_URL` (se
+embebe en el build: si cambia, hay que reexportar).
 
 ## Comandos
 
@@ -60,6 +68,21 @@ por las páginas de 16 KB de macOS ARM). Opciones:
    `NEXA.exe`; sin instalador, sin accesos directos ni desinstalador.
 3. Compilar en Windows o en CI (`windows-latest`), que es lo fiable para
    publicar un instalador.
+
+### CI: instaladores de las tres plataformas
+
+`.github/workflows/desktop-release.yml` compila en runners nativos
+(`windows-latest` → NSIS `.exe`, `macos-latest` → `.dmg`/`.zip` universal,
+`ubuntu-latest` → `.AppImage`). Las repository variables `NEXA_API_URL` y
+`NEXA_WEB_URL` (Settings → Secrets and variables → Actions → Variables) son
+opcionales: sin ellas la app pide el servidor en el login.
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0   # compila y crea un GitHub Release
+```
+
+También puede lanzarse a mano desde la pestaña Actions (*Run workflow*); en ese
+caso los instaladores quedan como artifacts del run, sin release.
 
 ## Permisos y llamadas
 

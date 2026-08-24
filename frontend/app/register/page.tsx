@@ -1,10 +1,15 @@
 "use client";
 
-import { FormEvent, useState } from "react";
-import { AtSign, KeyRound, ShieldCheck, UserRoundPlus } from "lucide-react";
+import { FormEvent, useState, useSyncExternalStore } from "react";
+import { AtSign, KeyRound, Server, ShieldCheck, UserRoundPlus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import ServerDiscovery from "@/components/ServerDiscovery";
+import { getServerUrl, isDesktop, setServerUrl } from "@/lib/api";
 import { register } from "@/lib/auth";
+
+// isDesktop() no cambia durante la sesión: no hay nada que suscribir
+const noSub = () => () => {};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -14,10 +19,18 @@ export default function RegisterPage() {
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Igual que en el login: en escritorio se pide el servidor del equipo (ver
+  // app/login/page.tsx).
+  const desktop = useSyncExternalStore(noSub, isDesktop, () => false);
+  const [server, setServer] = useState(() => getServerUrl());
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
+    if (desktop && !server.trim()) {
+      setError("Indica el servidor de tu equipo");
+      return;
+    }
     if (password.length < 8) {
       setError("La contraseña debe tener al menos 8 caracteres");
       return;
@@ -28,6 +41,7 @@ export default function RegisterPage() {
     }
     setBusy(true);
     try {
+      if (desktop) setServerUrl(server);
       await register(displayName, email, password);
       router.replace("/app/calls");
     } catch (err) {
@@ -62,6 +76,23 @@ export default function RegisterPage() {
         </div>
 
         <div className="flex flex-col gap-3.5">
+          {desktop && (
+            <div className="flex flex-col gap-1.5">
+              <label className={label}>
+                <Server size={11} strokeWidth={2} className={iconCls} />
+                Servidor de tu equipo
+              </label>
+              <input
+                value={server}
+                onChange={(e) => setServer(e.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder="nexa.tu-equipo.com"
+                className={field}
+              />
+              <ServerDiscovery onPick={setServer} />
+            </div>
+          )}
           <div className="flex flex-col gap-1.5">
             <label className={label}>
               <UserRoundPlus size={11} strokeWidth={2} className={iconCls} />

@@ -146,6 +146,40 @@ function pickSource(sources) {
   });
 }
 
+/** Escaneo mDNS de backends NEXA en la red local (el backend se anuncia como
+ * `_nexa._tcp`, ver backend/app/discovery.py). El renderer lo invoca desde el
+ * login ("Buscar en mi red") vía preload. Un solo escaneo a la vez: pulsar de
+ * nuevo mientras corre reutiliza la promesa en curso. */
+let scanInFlight = null;
+
+function scanLanServers() {
+  if (scanInFlight) return scanInFlight;
+  scanInFlight = new Promise((resolve) => {
+    let bonjour;
+    try {
+      const { Bonjour } = require("bonjour-service");
+      bonjour = new Bonjour();
+    } catch {
+      return resolve([]);
+    }
+    const found = new Map(); // url -> {name, url}
+    const browser = bonjour.find({ type: "nexa" }, (service) => {
+      const ip = (service.addresses ?? []).find((a) => /^\d+\.\d+\.\d+\.\d+$/.test(a));
+      if (!ip) return;
+      const url = `http://${ip}:${service.port}`;
+      found.set(url, { name: service.name, url });
+    });
+    setTimeout(() => {
+      browser.stop();
+      bonjour.destroy();
+      resolve([...found.values()]);
+    }, 2500);
+  }).finally(() => {
+    scanInFlight = null;
+  });
+  return scanInFlight;
+}
+
 let mainWindow = null;
 
 function createWindow() {
@@ -220,6 +254,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     registerAppProtocol();
     configurePermissions(session.defaultSession);
+    ipcMain.handle("discovery:scan", () => scanLanServers());
     createWindow();
 
     app.on("activate", () => {

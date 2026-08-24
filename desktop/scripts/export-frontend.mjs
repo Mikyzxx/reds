@@ -18,19 +18,16 @@ if (existsSync(envFile)) {
   }
 }
 
-const apiUrl = process.env.NEXA_API_URL;
-if (!apiUrl) {
-  console.error(
-    "Falta NEXA_API_URL (URL del backend desplegado).\n" +
-      "Copia desktop/.env.example a desktop/.env y rellénala.",
-  );
-  process.exit(1);
-}
+// Opcional: sin NEXA_API_URL el backend no va embebido y la app lo pide en el
+// login ("Servidor de tu equipo"). Definirla lo deja fijo como valor por defecto.
+const apiUrl = process.env.NEXA_API_URL ?? "";
 
 const npm = process.platform === "win32" ? "npm.cmd" : "npm";
 execFileSync(npm, ["run", "build"], {
   cwd: frontend,
   stdio: "inherit",
+  // En Windows los .cmd solo pueden ejecutarse vía shell (Node >= 20.12)
+  shell: process.platform === "win32",
   env: {
     ...process.env,
     DESKTOP: "1",
@@ -42,4 +39,6 @@ execFileSync(npm, ["run", "build"], {
 const out = join(desktop, "out");
 rmSync(out, { recursive: true, force: true });
 cpSync(join(frontend, "out"), out, { recursive: true });
-console.log(`\nExport copiado a ${out} (backend: ${apiUrl})`);
+console.log(
+  `\nExport copiado a ${out} (backend: ${apiUrl || "se pedirá en el login"})`,
+);
