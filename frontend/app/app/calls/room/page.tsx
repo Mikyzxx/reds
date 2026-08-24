@@ -201,6 +201,9 @@ function CallRoom() {
       : total <= 4
         ? 2
         : 3;
+  // el placeholder de "esperando" ocupa una celda más de la grilla
+  const waitingAlone = peers.length === 0 && status === "connected";
+  const rows = Math.ceil((total + (waitingAlone ? 1 : 0)) / cols);
 
   // pantalla activa: la mía o la de un peer (una a la vez)
   const sharingPeer = peers.find((p) => p.shareStreamId != null) ?? null;
@@ -368,19 +371,25 @@ function CallRoom() {
               {tiles}
             </ShareStage>
           ) : (
-            <div
-              className="grid min-h-0 flex-1 gap-3"
-              style={{
-                gridTemplateColumns: `repeat(${cols}, 1fr)`,
-                gridAutoRows: "1fr",
-              }}
-            >
-              {tiles}
-              {peers.length === 0 && status === "connected" && (
-                <div className="flex items-center justify-center rounded-xl border border-dashed border-line2 text-xs text-fg3">
-                  Esperando a que alguien más entre…
-                </div>
-              )}
+            <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+              {/* la grilla mantiene tiles 16:9: su ancho es el mayor que cabe
+                  sin que la altura (derivada del aspect-ratio) desborde */}
+              <div
+                className="grid max-h-full w-full gap-3"
+                style={{
+                  gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+                  gridAutoRows: "1fr",
+                  aspectRatio: `${16 * cols} / ${9 * rows}`,
+                  width: `min(100cqw, calc(100cqh * ${(16 * cols) / (9 * rows)}))`,
+                }}
+              >
+                {tiles}
+                {waitingAlone && (
+                  <div className="flex items-center justify-center rounded-xl border border-dashed border-line2 text-xs text-fg3">
+                    Esperando a que alguien más entre…
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>
