@@ -33,6 +33,15 @@ npm run build    # production build
 npm run lint     # eslint
 ```
 
+### Docker (frontend + backend + Postgres)
+
+```bash
+docker compose up -d --build   # http://localhost:3000; backend not published (internal network only)
+docker compose down            # -v also wipes pgdata/uploads volumes
+```
+
+Compose specifics: the backend has no DB-retry logic, so `depends_on: db: condition: service_healthy` is required; `MDNS_ENABLED=0` (no multicast on bridge networks); `BACKEND_URL=http://backend:8000` is a **build ARG** of `frontend/Dockerfile` because `output: "standalone"` serializes rewrites at build time (rebuild the frontend image if it changes). Uploads persist in the `uploads` volume at `/app/uploads`.
+
 ### Escritorio (Electron, `desktop/`)
 
 ```bash
@@ -52,7 +61,7 @@ Demo login: `demo@nexa.dev` / `demo1234` (also `luis@`, `ana@`, `dana@nexa.dev`,
 
 Two independent apps; the frontend **proxies** the backend so one origin serves everything:
 
-- `frontend/next.config.ts` rewrites `/api/*` and `/ws/*` → `http://127.0.0.1:8000` (override with `BACKEND_URL`). This makes a single `ngrok http 3000` tunnel serve app + API + WebRTC signaling.
+- `frontend/next.config.ts` rewrites `/api/*` and `/ws/*` → `http://127.0.0.1:8000` (override with `BACKEND_URL`). This makes a single `ngrok http 3000` tunnel serve app + API + WebRTC signaling. The web branch also sets `output: "standalone"` for the Docker image (unused by `next dev`; the `DESKTOP=1` export branch is separate).
 - `frontend/lib/api.ts` therefore uses same-origin URLs by default; `NEXT_PUBLIC_API_URL` switches to a direct backend (production on Vercel). In the desktop app the backend URL is not embedded: the login shows a "Servidor de tu equipo" field (localStorage `nexa_server`), and `apiBase()` resolves it per request. `assetUrl()` must wrap any backend-served file path (`/api/avatars/…`, `/api/files/…`) so it works in both modes.
 
 ### Backend (`backend/app/`)

@@ -29,7 +29,34 @@ Hay una plantilla completa en `backend/.env.example`.
 
 ## Arranque
 
-### Backend (puerto 8000)
+### Con Docker (recomendado)
+
+Levanta los tres servicios — frontend, backend y PostgreSQL — en una sola red:
+
+```bash
+docker compose up -d --build
+```
+
+Abrir <http://localhost:3000>. El navegador solo habla con el frontend; Next
+proxea `/api` y `/ws` al backend por la red interna del compose
+(`http://backend:8000`), así que el puerto 8000 no se publica al host
+(descomenta su bloque `ports` en `docker-compose.yml` si necesitas atacar la
+API directamente).
+
+- **Datos persistentes**: volumen `pgdata` (base de datos) y `uploads`
+  (avatares y adjuntos del chat). Sobreviven a `docker compose down`; se
+  borran con `docker compose down -v`.
+- **Secretos**: `SECRET_KEY`, `DB_PASSWORD` y las credenciales de GitHub OAuth
+  se leen de un `.env` junto al `docker-compose.yml`, con defaults de
+  desarrollo. Cámbialos para producción.
+- El `BACKEND_URL` del frontend se fija **en build time** (build ARG del
+  `frontend/Dockerfile`), porque con `output: "standalone"` las rewrites se
+  serializan al compilar. Si cambias el nombre del servicio backend, reconstruye
+  la imagen.
+
+### Manual
+
+#### Backend (puerto 8000)
 
 ```bash
 cd backend
@@ -40,7 +67,7 @@ python3 -m venv .venv
 
 Al arrancar crea las tablas en `appdb` y siembra 4 usuarios demo y el grupo `daily-sync`.
 
-### Frontend (puerto 3000)
+#### Frontend (puerto 3000)
 
 ```bash
 cd frontend
@@ -77,8 +104,9 @@ Comparte la URL `https://xxxx.ngrok-free.app` — sirve la app, la API y la señ
 ## Estructura
 
 ```
-backend/   FastAPI: auth JWT, usuarios, grupos, tareas del planner, señalización WebRTC (WS /ws/call/{group_id})
-frontend/  Next.js: login, shell con sidebar, salas de llamada, planner kanban, hook useVoiceCall (WebRTC)
+backend/            FastAPI: auth JWT, usuarios, grupos, tareas del planner, señalización WebRTC (WS /ws/call/{group_id})
+frontend/           Next.js: login, shell con sidebar, salas de llamada, planner kanban, hook useVoiceCall (WebRTC)
+docker-compose.yml  frontend + backend + PostgreSQL en una red interna (ver «Arranque → Con Docker»)
 ```
 
 ## Planner
