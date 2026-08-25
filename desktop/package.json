@@ -10,7 +10,7 @@
     "start": "npm run export && electron .",
     "pack": "npm run export && electron-builder --dir",
     "dist": "npm run export && electron-builder",
-    "dist:mac": "npm run export && electron-builder --mac",
+    "dist:mac": "bash scripts/dist-mac.sh",
     "dist:win": "npm run export && electron-builder --win",
     "dist:win:docker": "bash scripts/dist-win-docker.sh",
     "dist:win:docker:zip": "bash scripts/dist-win-docker.sh zip",
@@ -43,7 +43,7 @@
     ],
     "mac": {
       "category": "public.app-category.productivity",
-      "identity": null,
+      "notarize": true,
       "target": [
         "dmg",
         "zip"
